@@ -18,7 +18,8 @@ def command():
         prog="liveindex", description="Search a local file collection at one revision."
     )
     parser.add_argument("--db", default=".liveindex/index.db")
-    parser.add_argument("--encoder", choices=["portable", "apple"])
+    parser.add_argument("--encoder", choices=["portable", "apple", "minilm"])
+    parser.add_argument("--model", type=Path, help="Offline MiniLM assets directory")
     parser.add_argument("--bits", type=int, choices=[4, 8])
     parser.add_argument("--policy", choices=VectorCache.POLICIES, default="adaptive")
     parser.add_argument("--cache-mib", type=float, default=16)
@@ -63,6 +64,8 @@ def open_index(args):
                 name = con.execute("SELECT fingerprint FROM state").fetchone()[0]
                 if name.startswith("apple-sentence-en/"):
                     encoder = "apple"
+                if name.startswith("minilm/"):
+                    encoder = "minilm"
         finally:
             con.close()
     instance = None
@@ -70,6 +73,12 @@ def open_index(args):
         from .apple import Apple
 
         instance = Apple()
+    if encoder == "minilm" or (encoder is None and args.model):
+        from .minilm import MiniLM
+
+        if not args.model:
+            raise ValueError("Specify --model PATH for the local MiniLM encoder")
+        instance = MiniLM(args.model)
     return Index(
         db,
         encoder=instance,

@@ -47,14 +47,14 @@ def paragraphs(split):
 
 
 def environment():
-    return dict(
-        sha=os.environ.get("GITHUB_SHA"),
-        run=os.environ.get("GITHUB_RUN_ID"),
-        python=sys.version.split()[0],
-        platform=platform.system(),
-        arch=platform.machine(),
-        sqlite=sqlite3.sqlite_version,
-        packages={
+    return {
+        "sha": os.environ.get("GITHUB_SHA"),
+        "run": os.environ.get("GITHUB_RUN_ID"),
+        "python": sys.version.split()[0],
+        "platform": platform.system(),
+        "arch": platform.machine(),
+        "sqlite": sqlite3.sqlite_version,
+        "packages": {
             d.metadata["Name"]: d.version
             for d in importlib.metadata.distributions()
             if d.metadata["Name"].lower()
@@ -71,11 +71,11 @@ def environment():
                 "leann-backend-hnsw",
             }
         },
-    )
+    }
 
 
 def main():
-    from .leann_backend import Graph
+    from liveindex.leann import BoundedEmbeddings, Graph
 
     base = Path(".work/profile")
     base.mkdir(exist_ok=True, parents=True)
@@ -86,29 +86,45 @@ def main():
     texts = [p["context"] for p in corpus]
     keys = [str(i) for i in range(len(texts))]
     queries = [p["qas"][0]["question"] for p in corpus[:6]]
-    report = dict(
-        environment=environment(), rows=len(texts), policies={}, encoder=encoder.fingerprint
-    )
+    report = {
+        "environment": environment(),
+        "rows": len(texts),
+        "policies": {},
+        "encoder": encoder.fingerprint,
+    }
     start = time.perf_counter()
     data = normalized(encoder, texts)
     report["encoding_s"] = time.perf_counter() - start
     vectors = normalized(encoder, queries)
-    for policy in ("stored", "compact", "pruned"):
+    for policy in ("stored", "compact", "pruned", "compact-adaptive"):
         path = base / policy
         path.mkdir(exist_ok=True)
         seen = []
 
-        def compute(ids):
+        def compute(ids, seen=seen):
             seen.extend(ids)
             return normalized(encoder, [texts[i] for i in ids])
 
         start = time.perf_counter()
-        graph = Graph(path, data, keys, policy, compute)
-        profile = dict(
-            build_ms=(time.perf_counter() - start) * 1e3,
-            bytes=sum(p.stat().st_size for p in path.iterdir()),
-            searches=[],
+        cache = BoundedEmbeddings(encoder, 256 * encoder.dimensions * 4)
+        cached = cache.bind(1, texts)
+
+        def reuse(ids, seen=seen, cached=cached):
+            seen.extend(ids)
+            return cached(ids)
+
+        graph = Graph(
+            path,
+            data,
+            keys,
+            policy.split("-")[0],
+            reuse if policy.endswith("adaptive") else compute,
         )
+        profile = {
+            "build_ms": (time.perf_counter() - start) * 1e3,
+            "bytes": sum(p.stat().st_size for p in path.iterdir()),
+            "searches": [],
+        }
         report["policies"][policy] = profile
         for j in list(range(6)) * 2:
             seen.clear()
@@ -117,16 +133,17 @@ def main():
             found = graph.search(vectors[j], 10)
             ms = (time.perf_counter() - start) * 1e3
             profile["searches"].append(
-                dict(
-                    query=j,
-                    ms=ms,
-                    nodes=len(seen),
-                    unique=len(set(seen)),
-                    ids=[key for key, _ in found],
-                    recall=len(truth & {int(key) for key, _ in found}) / 10,
-                )
+                {
+                    "query": j,
+                    "ms": ms,
+                    "nodes": len(seen),
+                    "unique": len(set(seen)),
+                    "ids": [key for key, _ in found],
+                    "recall": len(truth & {int(key) for key, _ in found}) / 10,
+                }
             )
         graph.close()
+        profile["cache"] = cache.cache.stats()
         out.write_text(json.dumps(report, indent=2) + "\n")
         print(policy, json.dumps(profile), flush=True)
         if policy != "stored":

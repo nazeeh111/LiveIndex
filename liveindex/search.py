@@ -186,8 +186,6 @@ class Index(Storage):
         ):
             raise ValueError("Invalid search mode, k (1..1000) or refine (0..10000)")
         depth = max(2 * k, 24) if mode == "hybrid" else k
-        if refine is None:
-            refine = 2 * depth
         with self._snapshot() as (db, revision):
             gaps = db.execute(
                 "SELECT (SELECT count(*) FROM sources WHERE issue IS NOT NULL) + (SELECT count(*) FROM incomplete)"
@@ -202,14 +200,30 @@ class Index(Storage):
                 if mode == "exact":
                     scores = self._exact(db, revision, vector, k)
                 else:
-                    scores = self.codec.rank(
-                        db.execute("SELECT data FROM blocks ORDER BY slot"),
-                        vector,
-                        max(depth, refine),
+                    # A per-vector quantization step estimates uncertainty in the
+                    # inner product. Revisit neighbors close to the membership boundary.
+                    # This is a calibrated heuristic, not a certified error bound.
+                    limit = (
+                        depth + (128 if self.codec.bits == 4 else 48)
+                        if refine is None
+                        else max(depth, refine)
                     )
-                    if refine:
-                        rows = _rows(db, [cid for cid, _ in scores])
-                        scores = self._rerank(revision, vector, rows)
+                    packed = self.codec.rank(
+                        db.execute("SELECT data FROM blocks ORDER BY slot"), vector, limit
+                    )
+                    if refine is None and len(packed) > depth:
+                        cutoff = (packed[depth - 1][1] + packed[depth][1]) / 2
+                        revisit = [
+                            cid for cid, score, step in packed if abs(score - cutoff) <= 2 * step
+                        ]
+                    elif refine == 0:
+                        revisit = []
+                    else:
+                        revisit = [cid for cid, _, _ in packed]
+                    rows = _rows(db, revisit)
+                    full = dict(self._rerank(revision, vector, rows))
+                    scores = [(cid, full.get(cid, score)) for cid, score, _ in packed]
+                    scores.sort(key=lambda item: (-item[1], item[0]))
                     if mode == "hybrid":
                         words = _lexical(db, query, depth)
                         fused = defaultdict(float)

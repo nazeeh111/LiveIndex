@@ -13,6 +13,10 @@ license = "MIT"
 license-files = ["LICENSE", "NOTICE*"]
 authors = [{name = "LiveIndex contributors"}]
 
+[project.optional-dependencies]
+neural = ["onnxruntime>=1.20,<2", "tokenizers>=0.20,<1"]
+leann = ["leann-core==0.3.9", "leann-backend-hnsw==0.3.9", "pyzmq>=25", "msgpack>=1"]
+
 [project.urls]
 Repository = "https://github.com/nazeeh111/LiveIndex"
 Issues = "https://github.com/nazeeh111/LiveIndex/issues"

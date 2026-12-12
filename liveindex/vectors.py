@@ -32,7 +32,7 @@ class Codec:
             out["code"][:, : self.dimensions // 2] |= codes[:, 1::2] << 4
         return out
 
-    def rank(self, blocks, query: np.ndarray, count: int) -> list[tuple[int, float]]:
+    def rank(self, blocks, query: np.ndarray, count: int) -> list[tuple[int, float, float]]:
         best = []
         while batch := blocks.fetchmany(max(1, 2048 // self.block_size)):
             rows = np.frombuffer(b"".join(data for (data,) in batch), dtype=self.dtype)
@@ -53,7 +53,9 @@ class Codec:
                 higher = np.flatnonzero(scores > cutoff)
                 tied = np.flatnonzero(scores == cutoff)[: count - len(higher)]
                 chosen = np.concatenate((higher, tied))
-            best.extend((int(rows["id"][i]), float(scores[i])) for i in chosen)
+            best.extend(
+                (int(rows["id"][i]), float(scores[i]), float(rows["scale"][i])) for i in chosen
+            )
             best.sort(key=lambda item: (-item[1], item[0]))
             del best[count:]
         return best
