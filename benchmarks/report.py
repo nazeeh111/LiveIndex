@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import statistics as stats
+from collections import Counter
 from pathlib import Path
 
 from .replay import load, score
@@ -28,6 +29,36 @@ def numbers(rows, key):
     return [row[key] for row in rows]
 
 
+def workload(trace, ref):
+    """Describe duplicate prompts and which legal snapshots actually differ."""
+    docs = trace["documents"]
+    active = {i: i for i in range(trace["size"]["initial"])}
+    frequencies = Counter(docs[i]["query_sha256"] for i in active)
+    truth = {(r["epoch"], r["index"], r["revision"]): r["top"] for r in ref[:-1]}
+    queries = []
+    ambiguous = switched = 0
+    for epoch, step in enumerate(trace["rounds"], 2):
+        for i, q in enumerate(step["queries"]):
+            if i == 1:
+                for key in step["delete"]:
+                    frequencies[docs[active.pop(key)]["query_sha256"]] -= 1
+                for key, rid in step["put"]:
+                    if key in active:
+                        frequencies[docs[active[key]]["query_sha256"]] -= 1
+                    active[key] = rid
+                    frequencies[docs[rid]["query_sha256"]] += 1
+                switched += len(set(truth[epoch, 1, epoch - 1]) - set(truth[epoch, 1, epoch]))
+            prompt = docs[q["target"]]["query_sha256"]
+            queries.append(prompt)
+            ambiguous += frequencies[prompt] > 1
+    return {
+        "requests": len(queries),
+        "unique_prompts": len(set(queries)),
+        "ambiguous_prompts": ambiguous,
+        "changed_oracle_slots": switched,
+    }
+
+
 def validate(trace, ref, rows, system, *, corpus=None):
     """Reject missing, reordered, cross-model or inconsistent records. Never drop outliers."""
     last = rows[-1]
@@ -40,6 +71,13 @@ def validate(trace, ref, rows, system, *, corpus=None):
     docs = trace["documents"]
     assert len(docs) == size["initial"] + size["rounds"] * size["churn"] * 2
     assert len(ref) == size["rounds"] * (1 + size["per_round"]) + 1
+    assert ref[-1]["shape"][0] == len(docs)
+    for answer in ref[:-1]:
+        values = answer["scores"]
+        assert len(values) == K and all(math.isfinite(value) for value in values)
+        assert sorted(zip(values, answer["top"], strict=True), key=lambda p: (-p[0], p[1])) == list(
+            zip(values, answer["top"], strict=True)
+        )
     truth = {(r["epoch"], r["index"], r["revision"]): r["top"] for r in ref[:-1]}
     assert len(truth) == len(ref) - 1
     queries = [r for r in rows if r["type"] == "query"]
@@ -70,6 +108,9 @@ def validate(trace, ref, rows, system, *, corpus=None):
             epoch - 1: {rid for rid, _ in old.values()},
             epoch: {rid for rid, _ in current.values()},
         }
+        for rev, ids in allowed.items():
+            top = truth[epoch, 1, rev]
+            assert len(set(top)) == K and set(top) <= ids
         for i, q in enumerate(step["queries"]):
             row = next(queue)
             rev = row["revision"]
@@ -97,13 +138,16 @@ def validate(trace, ref, rows, system, *, corpus=None):
                 1 / (matches.index(q["target"]) + 1) if q["target"] in matches else 0
             )
             assert row["latency_ms"] > 0 and math.isfinite(row["latency_ms"])
+            assert math.isclose(
+                row["latency_ms"], row["service_ms"] + row["arrival_slip_ms"], abs_tol=1e-5
+            )
     for r in rows:
         if r["type"] == "edit":
             assert r["visible_ms"] >= r["commit_ms"] > 0 and r["deletes"] == size["churn"]
+            assert r["puts"] == 2 * size["churn"]
         if cache := r.get("stats", {}).get("cache"):
             assert 0 <= cache["payload_bytes"] <= cache["budget_bytes"]
     if corpus is not None:
-        assert manifest(corpus) == trace
         assert score(corpus, ref, json.loads(json.dumps(rows))) == rows
 
 
@@ -115,6 +159,9 @@ def summary(trials):
 
     runs = events("run")
     q = events("query")
+    edit_probes = [r for r in q if r["index"] == 1]
+    fixed = [r for r in q if r["index"] != 1]
+    uncontended = [r for r in q if r["role"] not in ("contended", "maintenance", "pre")]
     lat = numbers(q, "latency_ms")
     edits = events("edit")
     maint = events("maintenance")
@@ -125,10 +172,21 @@ def summary(trials):
         values = [s["counter_delta"].get(resource) for s in usage]
         return sum(values) if None not in values else None
 
+    def replay_total(resource, *, epochs=False):
+        samples = (
+            (r["counters"] for r in events("epoch"))
+            if epochs
+            else (r["replay_counters"] for r in runs)
+        )
+        values = [s.get(resource) for s in samples]
+        return sum(values) if None not in values else None
+
     result = {
         "n": len(q),
         "trials": len(trials),
         "invalid": sum(r["stale"] + r["missing"] for r in q),
+        "exact_slots": sum(round(K * r["recall"]) for r in q),
+        "targets": sum(numbers(q, "success")),
         "recall": sum(round(K * r["recall"]) for r in q) / (K * len(q)),
         "hit": sum(numbers(q, "success")) / len(q),
         "mrr": stats.mean(numbers(q, "reciprocal_rank")),
@@ -136,6 +194,12 @@ def summary(trials):
         "p95_ms": percentile(lat, 0.95),
         "p99_ms": percentile(lat, 0.99),
         "max_ms": max(lat),
+        "uncontended_p95_ms": percentile(numbers(uncontended, "latency_ms"), 0.95),
+        "edit_probes_new_revision": sum(r["epoch"] == r["revision"] for r in edit_probes),
+        "fixed_revision_n": len(fixed),
+        "fixed_revision_targets": sum(numbers(fixed, "success")),
+        "fixed_revision_recall": sum(round(K * r["recall"]) for r in fixed) / (K * len(fixed)),
+        "arrival_slip_max_ms": max(numbers(q, "arrival_slip_ms")),
         "pin_wait_max_ms": max(numbers(q, "pin_wait_ms")),
         "contention_p95_ms": percentile(
             [r["latency_ms"] for r in q if r["role"] == "contended"], 0.95
@@ -144,8 +208,11 @@ def summary(trials):
         "commit_p95_ms": percentile(numbers(edits, "commit_ms"), 0.95),
         "visible_p95_ms": percentile(numbers(edits, "visible_ms"), 0.95),
         "visible_max_ms": max(numbers(edits, "visible_ms")),
+        "verification_max_ms": max(r["visible_ms"] - r["commit_ms"] for r in edits),
         "maintenance": len(maint),
         "maintenance_max_ms": max(numbers(maint, "ms"), default=0),
+        "compactions": sum(r["action"].startswith("compact") for r in maint),
+        "busy_checkpoints": sum(r["action"] == "compact-busy" for r in maint),
         "rebuilds": sum(r["stats"]["rebuilds"] for r in runs),
         "build_median_ms": stats.median(numbers(events("build"), "build_ms")),
         "open_median_ms": stats.median(numbers(events("build"), "model_open_ms")),
@@ -153,6 +220,10 @@ def summary(trials):
         "calls": sum(numbers(runs, "calls")),
         "cpu_s": total("cpu_s"),
         "elapsed_s": sum(numbers(usage, "elapsed_s")),
+        "replay_cpu_s": replay_total("cpu_s"),
+        "replay_energy_j": replay_total("energy_j"),
+        "replay_logical_read": replay_total("logical_read"),
+        "epoch_logical_read": replay_total("logical_read", epochs=True),
         "energy_j": total("energy_j"),
         "read_bytes": total("read_bytes"),
         "write_bytes": total("write_bytes"),
@@ -189,7 +260,7 @@ def summary(trials):
     return result
 
 
-def compare(a, b, per_seed):
+def compare(a, b, per_seed, *, extension=False):
     t = RULES["thresholds"]
     ratios = {k: a[k] / b[k] for k in ("p95_ms", "p99_ms", "visible_p95_ms", "vectors")}
     conditions = {
@@ -203,13 +274,17 @@ def compare(a, b, per_seed):
         "p99": ratios["p99_ms"] <= t["p99_ratio_max"],
         "visibility": ratios["visible_p95_ms"] <= t["visibility_p95_ratio_max"],
     }
-    reduced = ratios["vectors"] <= t["extension_vectors_ratio_max"]
-    return {
+    decision = {
         "latency_pass": all(conditions.values()),
-        "compute_pass": reduced and all(conditions[k] for k in ("valid", "recall", "target")),
         "failed": [key for key, value in conditions.items() if not value],
         "ratios": ratios,
     }
+    if extension:
+        reduced = ratios["vectors"] <= t["extension_vectors_ratio_max"]
+        decision["compute_pass"] = reduced and all(
+            conditions[k] for k in ("valid", "recall", "target")
+        )
+    return decision
 
 
 def evaluate(paths, output, *, reconstruct=False, partial=False):
@@ -219,6 +294,7 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
     aggregates = {}
     details = []
     provenance = []
+    workloads = []
     seen = set()
     for path in manifests:
         (trace,) = load(path)
@@ -228,9 +304,13 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
         suite = trace["suite"]
         rules = RULES["suites"][suite]
         seed = trace["seed"]
-        assert seed in rules["seeds"] and all(rules[k] == v for k, v in trace["size"].items())
+        assert seed in rules["seeds"]
+        assert {k: v for k, v in rules.items() if k not in ("model", "seeds")} == trace["size"]
         ref = load(path.with_name(prefix + "-oracle.jsonl.gz"))
         corpus = make(suite, seed) if reconstruct else None
+        if corpus is not None:
+            assert manifest(corpus) == trace
+        machine = None
         for system in ENGINES:
             raw = path.with_name(f"{prefix}-{system}.jsonl.gz")
             if not raw.exists() and (partial or system in RULES["controls"]):
@@ -239,9 +319,25 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
             validate(trace, ref, trial, system, corpus=corpus)
             last = trial[-1]
             host = last["environment"]["platform"]
+            assert host in ("Linux", "Darwin")
             name = suite if host == "Linux" else "mac-" + suite
             if host == "Linux":
                 assert prefix == f"{suite}-{rules['model']}-{seed}"
+            else:
+                model = "apple" if suite == "neural" else "portable"
+                assert prefix == f"{suite}-{model}-{seed}"
+            if machine is None:
+                machine = last["host"]
+                workloads.append(
+                    {
+                        "suite": name,
+                        "seed": seed,
+                        "model": last["model"],
+                        "cpu": machine["cpu"],
+                        **workload(trace, ref),
+                    }
+                )
+            assert machine == last["host"]
             key = (name, seed, system)
             if key in seen:
                 raise ValueError(f"Duplicate run {key}")
@@ -274,19 +370,23 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
             pairs.extend([("leann-cache", "leann-compact"), ("live-hybrid", "hybrid")])
             for a, b in pairs:
                 by_seed = [(summary([systems[a][s]]), summary([systems[b][s]])) for s in expected]
-                comparisons[f"{a}/{b}"] = compare(scores[a], scores[b], by_seed)
+                registered = (a, b) == (RULES["extension"], RULES["extension_control"])
+                comparisons[f"{a}/{b}"] = compare(
+                    scores[a], scores[b], by_seed, extension=registered
+                )
         results[name] = {"complete": complete, "scores": scores, "gates": comparisons}
     if not partial and not set(RULES["suites"]) <= results.keys():
         raise ValueError("Incomplete evaluation. Use --partial for descriptive diagnostics")
     output.mkdir(parents=True, exist_ok=True)
     for filename, records in [
-        ("per-seed", details),
-        ("provenance", provenance),
+        ("per-seed", sorted(details, key=lambda r: (r["suite"], r["seed"], r["engine"]))),
+        ("provenance", sorted(provenance, key=lambda r: (r["platform"], r["file"]))),
+        ("workloads", sorted(workloads, key=lambda r: (r["suite"], r["seed"]))),
         (
             "pooled",
             [
                 {"suite": suite, "engine": name, **scores}
-                for suite, section in results.items()
+                for suite, section in sorted(results.items())
                 for name, scores in section["scores"].items()
             ],
         ),
