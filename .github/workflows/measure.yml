@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench]
+        options: [profile, smoke, mixed, neural, scale, workbench, images]
         default: profile
 permissions:
   contents: read
@@ -86,7 +86,13 @@ jobs:
         run: |
           source .venv/bin/activate
           mkdir -p evidence
-          if [ "$SUITE" = profile ]; then
+          if [ "$SUITE" = images ]; then
+            python -m pip install '.[documents]' reportlab
+            python tools/check_visual.py 2> vision.log || {
+              tail -8 vision.log | sed 's/^/::error::/'
+              exit 1
+            }
+          elif [ "$SUITE" = profile ]; then
             python -m benchmarks.profile
             python -m benchmarks.models
             python -m benchmarks.calibrate
