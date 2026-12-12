@@ -1,0 +1,39 @@
+{
+  "sha": "afdeb4d10d16736a9c17112f5254fdecc40db0fe",
+  "pages": [
+    {
+      "width": 1440,
+      "height": 900,
+      "verified": [
+        "scan",
+        "code",
+        "note",
+        "delete",
+        "offline"
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "verified": [
+        "scan",
+        "code",
+        "note",
+        "delete",
+        "offline"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "verified": [
+        "scan",
+        "code",
+        "note",
+        "delete",
+        "offline"
+      ]
+    }
+  ],
+  "chromium": "158.0.8127.88"
+}
