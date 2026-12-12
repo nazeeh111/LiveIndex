@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions, exact-cpu, exact-model, batches, pacing]
+        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions, exact-cpu, exact-model, batches, pacing, shipping]
         default: profile
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
         seed: >-
           ${{ fromJSON(inputs.suite == 'pacing' && '[2311,3511,5801]' ||
           inputs.suite == 'questions' && '[479,1229,3299]' ||
-          inputs.suite == 'interactive' && '[811,1543,3907]' || inputs.suite == 'memory' && '["mixed","neural","scale"]' ||
+          inputs.suite == 'interactive' && '[811,1543,3907]' || (inputs.suite == 'memory' || inputs.suite == 'shipping') && '["mixed","neural","scale"]' ||
           ((inputs.suite == 'mixed' || inputs.suite == 'neural') && '[731,1649,2729]' ||
           (inputs.suite == 'scale' && '[4831]' || '[7]'))) }}
     env:
@@ -136,6 +136,15 @@ jobs:
         run: |
           source .venv/bin/activate
           mkdir -p evidence
+          extra=()
+          if [ "$SUITE" = shipping ]; then
+            SUITE="$SEED"
+            SEED=731
+            if [ "$SUITE" = scale ]; then SEED=4831; fi
+            extra=(--engines live8 live4 live-recompute live-lru live-retain live-rerank live-packed live-hybrid
+              leann-stored leann-compact leann-pruned leann-cache faiss-sq8 hnswlib hybrid delta
+              release-semantic release-hybrid)
+          fi
           if [ "$SUITE" = memory ]; then
             # Only the process/file meter differs. Keep these results out of replay 1.
             cp benchmarks/resources.py .work/frozen/benchmarks/
@@ -197,7 +206,7 @@ jobs:
               mv evidence/models.json "evidence/models-$SEED.json"
               model=minilm
             fi
-            python -m benchmarks.replay --suite "$SUITE" --seed "$SEED" --model "$model" 2> engine.log || {
+            python -m benchmarks.replay --suite "$SUITE" --seed "$SEED" --model "$model" "${extra[@]}" 2> engine.log || {
               tail -25 engine.log | sed 's/^/::error::/'
               exit 1
             }

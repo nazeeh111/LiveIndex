@@ -259,6 +259,10 @@ def summary(trials):
     ):
         vals = numbers(usage, key)
         result[key] = max(vals) if None not in vals else None
+    if all("smaps_rss" in u.get("memory_peak", {}) for u in usage):
+        result["sampled_rss_peak"] = max(u["memory_peak"]["smaps_rss"] for u in usage)
+        result["post_exec_vm_hwm"] = max(u["memory_peak"]["vm_hwm"] for u in usage)
+        result["sampled_pss_peak"] = max(u["memory_peak"]["pss"] for u in usage)
     for kind in ("question", "identifier", "excerpt"):
         subset = [r for r in q if r["kind"] == kind]
         result[kind + "_n"] = len(subset)
@@ -293,8 +297,25 @@ def compare(a, b, per_seed, *, extension=False):
     return decision
 
 
-def evaluate(paths, output, *, reconstruct=False, partial=False, questions=False, pacing=False):
+def evaluate(
+    paths,
+    output,
+    *,
+    reconstruct=False,
+    partial=False,
+    questions=False,
+    pacing=False,
+    shipping=False,
+):
     design = RULES
+    if shipping:
+        design = RULES | {
+            "live": [*RULES["live"], "release-semantic", "release-hybrid"],
+            "suites": {
+                key: cfg | {"seeds": cfg["seeds"][:1]} for key, cfg in RULES["suites"].items()
+            },
+            "confirmatory": [],
+        }
     if questions or pacing:
         supplement = json.loads(
             (ROOT / ("pacing.json" if pacing else "questions.json")).read_text()
@@ -358,7 +379,8 @@ def evaluate(paths, output, *, reconstruct=False, partial=False, questions=False
                 assert last["stats"]["cache"]["budget_bytes"] == 4 * 1024**2
                 assert last["stats"]["scan_cache"]["budget_bytes"] == 4 * 1024**2
                 assert last["stats"]["read_grace_ms"] == 40
-                assert all(r["kind"] == "question" for r in trial if r["type"] == "query")
+                if not shipping:
+                    assert all(r["kind"] == "question" for r in trial if r["type"] == "query")
             key = (name, seed, system)
             if key in seen:
                 raise ValueError(f"Duplicate run {key}")
@@ -439,6 +461,9 @@ def main():
     ap.add_argument("--reconstruct", action="store_true")
     ap.add_argument("--partial", action="store_true")
     studies = ap.add_mutually_exclusive_group()
+    studies.add_argument(
+        "--shipping", action="store_true", help="Score the descriptive release regression only"
+    )
     studies.add_argument("--pacing", action="store_true", help="Score the MiniLM batch study")
     studies.add_argument(
         "--questions", action="store_true", help="Score only the release question study"
@@ -451,6 +476,7 @@ def main():
         partial=args.partial,
         questions=args.questions,
         pacing=args.pacing,
+        shipping=args.shipping,
     )
     for name, section in results.items():
         print(
