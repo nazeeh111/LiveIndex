@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions]
+        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions, exact-cpu, exact-model]
         default: profile
 permissions:
   contents: read
@@ -35,6 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - name: Fetch recorded oracle files for the independent exact check
+        if: startsWith(inputs.suite, 'exact-')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: measurements
+          path: .work/archive
           persist-credentials: false
       - name: Check out the replay 1 engine for the supplemental runs
         if: inputs.suite == 'memory' || inputs.suite == 'apple'
@@ -134,7 +141,22 @@ jobs:
             if [ "$SUITE" = scale ]; then SEED=4831; fi
             mkdir -p evidence
           fi
-          if [ "$SUITE" = interactive-dev ]; then
+          if [ "$SUITE" = exact-cpu ]; then
+            python tools/concurrency.py --rounds 240 --output evidence/concurrency.json
+            python -m benchmarks.verify_exact .work/archive/runs/{48937507929,48937512985,48944217610}-1 --output evidence/exact-cpu.json 2> exact.log || {
+              tail -14 exact.log | sed 's/^/::error::/'
+              exit 1
+            }
+          elif [ "$SUITE" = exact-model ]; then
+            python -m benchmarks.models
+            for id in 48937503341 48945526132; do
+              test -d ".work/archive/runs/$id-1"
+            done
+            python -m benchmarks.verify_exact .work/archive/runs/{48937503341,48945526132}-1 --output evidence/exact-model.json 2> exact.log || {
+              tail -14 exact.log | sed 's/^/::error::/'
+              exit 1
+            }
+          elif [ "$SUITE" = interactive-dev ]; then
             python -m benchmarks.interactive --dev
           elif [ "$SUITE" = interactive ]; then
             python -m benchmarks.interactive --seed "$SEED" 2> engine.log || {
