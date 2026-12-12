@@ -1,0 +1,11 @@
+{
+  "protocol": "LiveIndex MiniLM scheduling",
+  "candidate": "semantic-1",
+  "suites": {
+    "pacing": {"model": "minilm", "seeds": [2311, 3511, 5801], "initial": 256, "rounds": 8, "churn": 6, "per_round": 8, "hot_period": 2, "maintain_period": 4}
+  },
+  "confirmatory": ["pacing"],
+  "controls": [],
+  "live": ["semantic-1", "semantic-32", "hybrid-1", "hybrid-32", "retain-1", "retain-32"],
+  "pairs": [["semantic-1", "semantic-32"], ["hybrid-1", "hybrid-32"], ["retain-1", "retain-32"]]
+}

@@ -26,6 +26,14 @@ from .resources import Meter, change, counters, host
 from .streams import SIZES, encoded, make, manifest, sha
 
 clock = time.perf_counter
+PACING = {
+    "semantic-1": ("live8", 1),
+    "semantic-32": ("live8", 32),
+    "hybrid-1": ("live-hybrid", 1),
+    "hybrid-32": ("live-hybrid", 32),
+    "retain-1": ("live-retain", 1),
+    "retain-32": ("live-retain", 32),
+}
 RELEASE = {"release-semantic": "live8", "release-hybrid": "live-hybrid"}
 
 
@@ -195,6 +203,19 @@ class Session:
         self.events.extend([first.result(), second, job.result()])
 
     def open_engine(self, model):
+        if self.name in PACING:
+            variant, width = PACING[self.name]
+            return Live(
+                self.root,
+                variant,
+                model,
+                self.docs,
+                self.n,
+                cache_bytes=4 * 1024**2,
+                scan_cache_bytes=4 * 1024**2,
+                read_grace_ms=40,
+                encoder_batch_size=width,
+            )
         if self.name in RELEASE:
             return Live(
                 self.root, RELEASE[self.name], model, self.docs, self.n, release_defaults=True
@@ -381,11 +402,11 @@ def main():
     ap.add_argument("--suite", choices=SIZES, default="smoke")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--model", choices=["minilm", "portable", "apple"], default="portable")
-    ap.add_argument("--engines", nargs="+", choices=[*LIVE, *CONTROLS, *RELEASE])
+    ap.add_argument("--engines", nargs="+", choices=[*LIVE, *CONTROLS, *RELEASE, *PACING])
     ap.add_argument("--source", type=Path)
     ap.add_argument("--output", type=Path, default=Path("evidence"))
     ap.add_argument("--root", type=Path)
-    ap.add_argument("--child", choices=[*LIVE, *CONTROLS, *RELEASE, "oracle"])
+    ap.add_argument("--child", choices=[*LIVE, *CONTROLS, *RELEASE, *PACING, "oracle"])
     args = ap.parse_args()
     if args.child:
         trace = json.loads(args.source.read_text())
@@ -395,10 +416,10 @@ def main():
             Session(trace, args.root, args.child, args.model).run(args.output)
         return
     default = [*LIVE, *CONTROLS]
-    if args.suite == "questions":
+    if args.suite in {"questions", "pacing"}:
         if args.model != "minilm":
             ap.error("The question-only suite requires --model minilm")
-        default = [*RELEASE, *default]
+        default = list(PACING) if args.suite == "pacing" else [*RELEASE, *default]
     launch(
         args.suite, args.seed, args.model, args.engines or default, args.output, source=args.source
     )

@@ -91,6 +91,7 @@ class Storage:
         cache_bytes: int | None = None,
         scan_cache_bytes: int | None = None,
         read_grace_ms: float = 40,
+        encoder_batch_size: int | None = None,
         policy: str = "adaptive",
         timeout: float = 5,
         reuse_unchanged: bool = True,
@@ -104,6 +105,11 @@ class Storage:
         self.reuse_unchanged = reuse_unchanged
         self.reused = 0
         self.encoder = encoder if encoder is not None else Portable()
+        if encoder_batch_size is None:
+            encoder_batch_size = getattr(self.encoder, "preferred_batch_size", 32)
+        if type(encoder_batch_size) is not int or not 1 <= encoder_batch_size <= 32:
+            raise ValueError("Use an encoder batch size in 1..32")
+        self.encoder_batch_size = encoder_batch_size
         self._available = Condition()
         # With no options, use the measured 8 MiB split. An explicit full-vector
         # limit never silently opts callers into an additional packed cache.
@@ -287,6 +293,15 @@ class Storage:
             return rev
 
     def _encode(self, texts, cause):
+        if len(texts) <= self.encoder_batch_size:
+            return self._encode_batch(texts, cause)
+        result = np.empty((len(texts), self.encoder.dimensions), dtype=np.float32)
+        for start in range(0, len(texts), self.encoder_batch_size):
+            group = texts[start : start + self.encoder_batch_size]
+            result[start : start + len(group)] = self._encode_batch(group, cause)
+        return result
+
+    def _encode_batch(self, texts, cause):
         # One inference at a time allows stateful CPU encoders. Yield between write batches.
         foreground = cause in {"query", "rerank"}
         with self._available:
@@ -606,6 +621,7 @@ class Storage:
                 "cache": self.cache.stats(),
                 "scan_cache": self.scans.stats(),
                 "read_grace_ms": self.read_grace_ms,
+                "encoder_batch_size": self.encoder_batch_size,
                 "encoded": self._counts.copy(),
             }
 

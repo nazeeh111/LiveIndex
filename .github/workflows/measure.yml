@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions, exact-cpu, exact-model, batches]
+        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions, exact-cpu, exact-model, batches, pacing]
         default: profile
 permissions:
   contents: read
@@ -21,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         seed: >-
-          ${{ fromJSON(inputs.suite == 'questions' && '[479,1229,3299]' ||
+          ${{ fromJSON(inputs.suite == 'pacing' && '[2311,3511,5801]' ||
+          inputs.suite == 'questions' && '[479,1229,3299]' ||
           inputs.suite == 'interactive' && '[811,1543,3907]' || inputs.suite == 'memory' && '["mixed","neural","scale"]' ||
           ((inputs.suite == 'mixed' || inputs.suite == 'neural') && '[731,1649,2729]' ||
           (inputs.suite == 'scale' && '[4831]' || '[7]'))) }}
@@ -187,7 +188,7 @@ jobs:
             python -m benchmarks.calibrate
           else
             model=portable
-            if [ "$SUITE" = neural ] || [ "$SUITE" = questions ]; then
+            if [ "$SUITE" = neural ] || [ "$SUITE" = questions ] || [ "$SUITE" = pacing ]; then
               python -m benchmarks.models
               mv evidence/models.json "evidence/models-$SEED.json"
               model=minilm

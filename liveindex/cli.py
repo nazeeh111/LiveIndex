@@ -49,6 +49,9 @@ def command():
         default=40,
         help="Maximum head start for active searches before background encoding (0..1000 ms, default 40)",
     )
+    parser.add_argument(
+        "--encoder-batch", type=int, help="Maximum rows per uninterrupted encoder call (1..32)"
+    )
     commands = parser.add_subparsers(dest="action", required=True)
     for name in ("serve", "demo"):
         sub = commands.add_parser(
@@ -142,6 +145,7 @@ def open_index(args):
         cache_bytes=args.cache_mib,
         scan_cache_bytes=args.scan_cache_mib,
         read_grace_ms=args.read_grace_ms,
+        encoder_batch_size=args.encoder_batch,
     )
 
 

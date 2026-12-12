@@ -38,3 +38,29 @@ def test_boundary_avoids_full_candidate_reencoding(tmp_path):
     assert index.status()["encoded"]["rerank"] < 49
     with pytest.raises(ValueError, match="mismatched"):
         MiniLM(tmp_path)
+
+
+def test_encoder_microbatches_preserve_identity(tmp_path):
+    class Observed(Portable):
+        preferred_batch_size = 1
+
+        def __init__(self):
+            self.sizes = []
+
+        def encode(self, texts):
+            self.sizes.append(len(texts))
+            return super().encode(texts)
+
+    model = Observed()
+    db = Index(tmp_path / "paced", encoder=model)
+    db.apply([Source.text(str(i), f"supply {i} tea") for i in range(39)])
+    prior = db.search("supply 34", mode="semantic").hits
+    db.rebuild()
+    assert db.check(deep=True) == 1
+    assert set(model.sizes) == {1}
+    other = Index(db.path, encoder=model, encoder_batch_size=32)
+    assert other.search("supply 34", mode="semantic").hits == prior
+    assert other.check(deep=True) == 1 and 32 in model.sizes
+    for bad in (True, 0, 33):
+        with pytest.raises(ValueError, match="batch size"):
+            Index(db.path, encoder_batch_size=bad)

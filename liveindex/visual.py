@@ -22,6 +22,7 @@ class _Paired:
         self.base = encoder
         self.vision = vision
         self.dimensions = encoder.dimensions
+        self.preferred_batch_size = getattr(encoder, "preferred_batch_size", 32)
 
     @property
     def fingerprint(self):

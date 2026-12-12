@@ -160,6 +160,7 @@ class Live:
             "code_bytes": info["code_bytes"],
             "scan_cache": info["scan_cache"],
             "read_grace_ms": info["read_grace_ms"],
+            "encoder_batch_size": info["encoder_batch_size"],
         }
 
     def close(self):

@@ -33,6 +33,7 @@ SIZES = {
     "neural": Size(512, 8, 12, 8, 2, 4),
     "scale": Size(100000, 5, 500, 20, 1, 3),
     "questions": Size(512, 8, 12, 8, 2, 4),
+    "pacing": Size(256, 8, 6, 8, 2, 4),
 }
 
 
@@ -131,13 +132,13 @@ def unique(records):
             yield row
 
 
-def questions():
+def questions(start=4000, stop=5000):
     """One human prompt per paragraph from a separate, unused training slice."""
     train = paragraphs("train")
-    rest = [*train[:4000], *train[5000:], *paragraphs("dev")]
+    rest = [*train[:start], *train[stop:], *paragraphs("dev")]
     seen = {sha(p["context"]) for p in rest}
     prompts = {sha(q["question"]) for p in rest for q in p["qas"]}
-    for i, paragraph in enumerate(train[4000:5000], 4000):
+    for i, paragraph in enumerate(train[start:stop], start):
         text = paragraph["context"]
         if 100 <= len(text) <= 1000 and paragraph["qas"]:
             question = paragraph["qas"][0]
@@ -152,8 +153,8 @@ def corpus(suite, seed):
     size = SIZES[suite]
     count = size.initial + 2 * size.churn * size.rounds
     rng = random.Random(seed)
-    if suite == "questions":
-        natural, code = list(questions()), []
+    if suite in {"questions", "pacing"}:
+        natural, code = list(questions(1600, 2000) if suite == "pacing" else questions()), []
         n = count
     else:
         natural = list(unique(passages(suite)))

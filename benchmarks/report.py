@@ -293,10 +293,12 @@ def compare(a, b, per_seed, *, extension=False):
     return decision
 
 
-def evaluate(paths, output, *, reconstruct=False, partial=False, questions=False):
+def evaluate(paths, output, *, reconstruct=False, partial=False, questions=False, pacing=False):
     design = RULES
-    if questions:
-        supplement = json.loads((ROOT / "questions.json").read_text())
+    if questions or pacing:
+        supplement = json.loads(
+            (ROOT / ("pacing.json" if pacing else "questions.json")).read_text()
+        )
         design = RULES | supplement
         assert design["thresholds"] == RULES["thresholds"]
     engines = design["live"] + design["controls"]
@@ -350,7 +352,9 @@ def evaluate(paths, output, *, reconstruct=False, partial=False, questions=False
                     }
                 )
             assert machine == last["host"]
-            if system.startswith("release-"):
+            if pacing:
+                assert last["stats"]["encoder_batch_size"] == int(system.split("-")[-1])
+            if system.startswith("release-") or pacing:
                 assert last["stats"]["cache"]["budget_bytes"] == 4 * 1024**2
                 assert last["stats"]["scan_cache"]["budget_bytes"] == 4 * 1024**2
                 assert last["stats"]["read_grace_ms"] == 40
@@ -391,6 +395,8 @@ def evaluate(paths, output, *, reconstruct=False, partial=False, questions=False
                     (design["hybrid_candidate"], design["hybrid_control"]),
                 ]
             )
+            if pacing:
+                pairs = design["pairs"]
             for a, b in pairs:
                 by_seed = [(summary([systems[a][s]]), summary([systems[b][s]])) for s in expected]
                 registered = (a, b) == (RULES["extension"], RULES["extension_control"])
@@ -432,7 +438,9 @@ def main():
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--reconstruct", action="store_true")
     ap.add_argument("--partial", action="store_true")
-    ap.add_argument(
+    studies = ap.add_mutually_exclusive_group()
+    studies.add_argument("--pacing", action="store_true", help="Score the MiniLM batch study")
+    studies.add_argument(
         "--questions", action="store_true", help="Score only the release question study"
     )
     args = ap.parse_args()
@@ -442,6 +450,7 @@ def main():
         reconstruct=args.reconstruct,
         partial=args.partial,
         questions=args.questions,
+        pacing=args.pacing,
     )
     for name, section in results.items():
         print(
