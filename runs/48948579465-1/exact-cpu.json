@@ -1,0 +1,115 @@
+{
+  "environment": {
+    "sha": "2123d37f702b5a85c4735adee5557a7d6c2393ad",
+    "run": "48948579465",
+    "python": "3.12.3",
+    "platform": "Linux",
+    "arch": "x86_64",
+    "sqlite": "3.45.1",
+    "packages": {
+      "leann-backend-hnsw": "0.3.9",
+      "hnswlib": "0.8.0",
+      "leann-core": "0.3.9",
+      "onnxruntime": "1.23.2",
+      "psutil": "7.2.2",
+      "numpy": "2.3.5",
+      "msgpack": "1.1.2",
+      "tokenizers": "0.22.1",
+      "pyzmq": "27.1.0",
+      "faiss-cpu": "1.13.2"
+    }
+  },
+  "checks": [
+    {
+      "stream": "a156a2e2311d3ed008c7a316b5935b409928f668071bd26f3786660c855c606a",
+      "suite": "mixed",
+      "seed": 1649,
+      "model": "portable-concepts-v1/384",
+      "documents": 2176,
+      "rankings": 204,
+      "max_norm_error": 1.1920928955078125e-07,
+      "max_score_error": 0.0,
+      "max_rank_score_difference": 0.0,
+      "different_orders": 0,
+      "different_sets": 0
+    },
+    {
+      "stream": "bf91864ad35a44b7f9db0250b2da5f94305ff55e71459cec58fad9ae82fa4f88",
+      "suite": "mixed",
+      "seed": 2729,
+      "model": "portable-concepts-v1/384",
+      "documents": 2176,
+      "rankings": 204,
+      "max_norm_error": 1.1920928955078125e-07,
+      "max_score_error": 0.0,
+      "max_rank_score_difference": 0.0,
+      "different_orders": 0,
+      "different_sets": 0
+    },
+    {
+      "stream": "611a85042ebf9619b6cbeb173add0f736e2c8e34c2326f12da4439e1af2a79fc",
+      "suite": "mixed",
+      "seed": 731,
+      "model": "portable-concepts-v1/384",
+      "documents": 2176,
+      "rankings": 204,
+      "max_norm_error": 1.1920928955078125e-07,
+      "max_score_error": 0.0,
+      "max_rank_score_difference": 0.0,
+      "different_orders": 0,
+      "different_sets": 0
+    },
+    {
+      "stream": "32b7f2e1b3062a37e7eb3373a865a472e2485e8ddfda741194023034d4529978",
+      "suite": "scale",
+      "seed": 4831,
+      "model": "portable-concepts-v1/384",
+      "documents": 105000,
+      "rankings": 105,
+      "max_norm_error": 1.1920928955078125e-07,
+      "max_score_error": 0.0,
+      "max_rank_score_difference": 0.0,
+      "different_orders": 0,
+      "different_sets": 0
+    },
+    {
+      "stream": "fd771c6ee05fcd335efd51b20a839034a8693424de4fc9fcb5615e2107ea6211",
+      "suite": "interactive",
+      "seed": 1543,
+      "model": "portable-concepts-v1/384",
+      "documents": 49152,
+      "rankings": 272,
+      "max_norm_error": 1.1920928955078125e-07,
+      "max_score_error": 0.0,
+      "max_rank_score_difference": 0.0,
+      "different_orders": 0,
+      "different_sets": 0
+    },
+    {
+      "stream": "397603001f79195a56ad003591d887526316ae00f414d876d2175596beee495e",
+      "suite": "interactive",
+      "seed": 3907,
+      "model": "portable-concepts-v1/384",
+      "documents": 49152,
+      "rankings": 272,
+      "max_norm_error": 1.7881393432617188e-07,
+      "max_score_error": 0.0,
+      "max_rank_score_difference": 0.0,
+      "different_orders": 0,
+      "different_sets": 0
+    },
+    {
+      "stream": "de217d480acf7645a8009d997cdbf7c48d2609f30881a0b5ca4cf4dca0457d4f",
+      "suite": "interactive",
+      "seed": 811,
+      "model": "portable-concepts-v1/384",
+      "documents": 49152,
+      "rankings": 272,
+      "max_norm_error": 1.7881393432617188e-07,
+      "max_score_error": 0.0,
+      "max_rank_score_difference": 0.0,
+      "different_orders": 0,
+      "different_sets": 0
+    }
+  ]
+}
