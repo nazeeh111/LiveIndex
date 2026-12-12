@@ -1,0 +1,47 @@
+name: Manual retrieval measurements
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        type: choice
+        description: Workload
+        options: [profile]
+        default: profile
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install and check engines
+        run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python -m pip install -r benchmarks/requirements.txt
+          python -m pip install --only-binary=:all: --no-deps leann-core==0.3.9 leann-backend-hnsw==0.3.9
+          python -m pip install .
+          python -m pytest -q
+          python examples/interrupt.py
+      - name: Measure
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: |
+          source .venv/bin/activate
+          mkdir -p evidence
+          python -m benchmarks.profile
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: raw
+          path: evidence/*.json
+          if-no-files-found: warn
