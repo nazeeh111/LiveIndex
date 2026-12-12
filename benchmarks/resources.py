@@ -68,6 +68,32 @@ def peak_rss():
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if APPLE else 1024)
 
 
+def proc_kib(path, fields):
+    """Read the selected memory counters from a Linux procfs file, in bytes."""
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:
+        return {}
+    result = {}
+    for line in lines:
+        field, _, raw = line.partition(":")
+        if field in fields:
+            value, unit = raw.split()
+            if unit == "kB":
+                result[fields[field]] = int(value) * 1024
+    return result
+
+
+def memory_point():
+    # ru_maxrss can carry the launcher's high-water mark across exec on Linux.
+    # VmHWM describes this address space. smaps_rollup walks its mappings.
+    point = {"rss": PROCESS.memory_info().rss}
+    if sys.platform == "linux":
+        point.update(proc_kib("/proc/self/status", {"VmHWM": "vm_hwm", "VmRSS": "vm_rss"}))
+        point.update(proc_kib("/proc/self/smaps_rollup", {"Rss": "smaps_rss", "Pss": "pss"}))
+    return point
+
+
 def file_bytes(root):
     # Include the SQLite database, journals, checkpoint pairs, graph files
     # and still-open unlinked staging files on Linux.
@@ -121,14 +147,26 @@ class Meter:
         self.peak = self.allocated = self.samples = self.anonymous = 0
         self.interval = 0.02
         self.max_gap = 0.0
+        self.memory = []
+        self.memory_peak = {}
         self.guard = threading.Lock()
         self.thread = threading.Thread(target=self._observe, daemon=True)
+
+    def record_memory(self, boundary):
+        point = memory_point()
+        for field, value in point.items():
+            self.memory_peak[field] = max(self.memory_peak.get(field, 0), value)
+        if boundary:
+            self.memory.append({"elapsed_s": time.perf_counter() - self.start_time, **point})
 
     def sample(self):
         with self.guard:
             now = time.perf_counter()
             self.max_gap = max(self.max_gap, now - self.last)
             self.last = now
+            # Replay explicitly samples at build, epoch ends and finish. Save those
+            # readings, and fold intervening samples into the per-counter maxima.
+            self.record_memory(threading.current_thread() is not self.thread)
             size, alloc, anon = file_bytes(self.root)
             self.peak = max(self.peak, size)
             self.allocated = max(self.allocated, alloc)
@@ -143,6 +181,7 @@ class Meter:
     def start(self):
         self.start_rss = PROCESS.memory_info().rss
         self.last = self.start_time = time.perf_counter()
+        self.record_memory(True)
         self.first = counters()
         self.thread.start()
 
@@ -156,6 +195,8 @@ class Meter:
             "rss_start": self.start_rss,
             "rss_steady": PROCESS.memory_info().rss,
             "rss_peak": peak_rss(),
+            "memory_peak": self.memory_peak,
+            "memory_phases": self.memory,
             "model_bytes": self.model_bytes,
             "storage_peak": self.peak,
             "storage_steady": size,
