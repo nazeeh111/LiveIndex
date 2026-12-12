@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 
 Box = tuple[float, float, float, float]
@@ -36,7 +36,7 @@ def split(text: str, *, page: int | None = None, limit: int = 1050) -> tuple[Par
     if limit < 16:
         raise ValueError("limit must be at least 16")
     parts = []
-    pos = 0
+    pos = retained = 0
     line = column = 1
     while pos < len(text):
         end = min(pos + limit, len(text))
@@ -46,13 +46,18 @@ def split(text: str, *, page: int | None = None, limit: int = 1050) -> tuple[Par
                 cut = text.rfind(" ", pos + limit // 2, end)
             if cut >= pos:
                 end = cut + 1
-        body = text[pos:end]
-        if body.strip():
+        # Keep whitespace-only ranges with a neighboring passage. Logical
+        # notes must be reconstructible byte for byte from the saved parts.
+        if text[pos:end].strip():
+            body = text[retained:end]
             parts.append(Part(body, line, column, page))
-        count = body.count("\n")
-        line += count
-        column = len(body) - body.rfind("\n") if count else column + len(body)
+            count = body.count("\n")
+            line += count
+            column = len(body) - body.rfind("\n") if count else column + len(body)
+            retained = end
         pos = end
+    if parts and retained < len(text):
+        parts[-1] = replace(parts[-1], text=parts[-1].text + text[retained:])
     return tuple(parts)
 
 

@@ -7,11 +7,14 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from playwright.sync_api import TimeoutError as BrowserTimeout
 from playwright.sync_api import expect, sync_playwright
+
+from liveindex import Index, Source, sync
 
 OUTPUT = Path("evidence")
 
@@ -126,9 +129,97 @@ def check(url):
                 }
             )
             context.close()
+        report["external_writer"] = check_external_writer(browser)
         report["chromium"] = browser.version
         browser.close()
     return report
+
+
+def check_external_writer(browser):
+    """Use an independent database handle and the real workbench in write mode."""
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        collection = root / "files"
+        collection.mkdir()
+        backing = collection / "sample.py"
+        backing.write_text("def tide_reading(): pass")
+        db = Index(root / "collection.db")
+        assert sync(db, collection)["revision"] == 1
+        command = ["liveindex", "--db", str(db.path), "serve", "--write"]
+        with subprocess.Popen(command, stdout=subprocess.PIPE, text=True) as server:
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            try:
+                page.goto(server.stdout.readline().strip())
+                expect(page.locator("#version")).to_have_text("Revision 1")
+                expect(page.locator("#gapCount")).to_have_text("0")
+                # External ingestion goes from healthy to incomplete and back again.
+                bad = collection / "missing.txt"
+                bad.write_bytes(b"\xff")
+                assert len(sync(db, collection)["gaps"]) == 1
+                page.locator('[data-view="search"]').click()
+                page.locator("#mode").select_option("identifier")
+                page.locator("#query").fill("tide_reading")
+                page.locator("#query").press("Enter")
+                expect(page.locator("#version")).to_have_text("Revision 2")
+                expect(page.locator("#message")).to_contain_text("1 source gap")
+                expect(page.locator("#gapCount")).to_have_text("1")
+                page.locator('[data-view="gaps"]').click()
+                expect(page.locator("#items")).to_contain_text("missing.txt")
+                bad.write_text("now readable")
+                assert not sync(db, collection)["gaps"]
+                page.locator('[data-view="gaps"]').click()
+                expect(page.locator("#version")).to_have_text("Revision 3")
+                expect(page.locator("#gapCount")).to_have_text("0")
+                expect(page.locator("#items")).to_contain_text("No reported gaps")
+
+                # Exact keys can differ only by spaces. Reopening or deleting either
+                # must preserve its neighbor. Browser textareas normalize CRLF.
+                original = "\r\n" + "x" * 1051 + "\r\nmatch_note"
+                assert (
+                    db.apply([Source.text(" alpha ", original), Source.text("alpha", "other_note")])
+                    == 4
+                )
+                page.locator('[data-view="search"]').click()
+                page.locator("#query").fill("match_note")
+                page.locator("#query").press("Enter")
+                expect(page.locator(".line.focus mark")).to_have_text("match_note")
+                page.locator("#edit").click()
+                expect(page.locator("dialog textarea")).to_have_value(
+                    original.replace("\r\n", "\n")
+                )
+                page.get_by_role("button", name="Save note").click()
+                expect(page.locator("dialog")).not_to_be_visible()
+                assert db.revision == 4
+                expect(page.locator("#heading")).to_have_text("Sources")
+                expect(page.locator("#sourceName")).to_have_attribute("title", " alpha ")
+                page.locator("#edit").click()
+                page.locator("dialog textarea").fill("revised_note")
+                page.get_by_role("button", name="Save note").click()
+                expect(page.locator("#version")).to_have_text("Revision 5")
+                expect(page.locator(".line.focus")).to_contain_text("revised_note")
+                assert db.search("other_note", mode="literal").hits[0].key == "alpha"
+                assert db.search("revised_note", mode="literal").hits[0].key == " alpha "
+                page.locator("#edit").click()
+                page.get_by_role("button", name="Delete note").click()
+                page.get_by_role("button", name="Confirm deletion").click()
+                expect(page.locator("#version")).to_have_text("Revision 6")
+                assert not db.search("revised_note", mode="literal").hits
+                assert db.search("other_note", mode="literal").hits[0].key == "alpha"
+                assert db.check(deep=True) == 6
+                assert not errors, errors
+                return [
+                    "gap appeared",
+                    "gap cleared",
+                    "exact note key",
+                    "CRLF round trip",
+                    "delete isolated",
+                ]
+            finally:
+                page.close()
+                server.terminate()
+                server.wait(timeout=10)
 
 
 if __name__ == "__main__":

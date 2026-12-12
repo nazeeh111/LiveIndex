@@ -7,6 +7,7 @@ import mimetypes
 import secrets
 import sqlite3
 import threading
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
@@ -90,9 +91,14 @@ def source(index, params, page_image=False, original=False):
         if not root:
             if original or page_image:
                 raise ValueError("This source has no backing file")
-            info["context"] = "".join(
+            context = "".join(
                 r[0] for r in db.execute("SELECT body FROM chunks WHERE key=? ORDER BY id", (key,))
             )
+            # A custom extractor can store only fragments. Older note imports
+            # could also omit whitespace-only parts. Never edit a partial copy.
+            info["context_complete"] = sha256(context.encode()).hexdigest() == digest
+            if info["context_complete"]:
+                info["context"] = context
             return info
     # File bytes must still match the evidence before we show surrounding context.
     _, _, raw = verified_bytes(index, chunk, revision)

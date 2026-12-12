@@ -120,6 +120,24 @@ def file_bytes(root):
             if (info.st_dev, info.st_ino) not in files and stat.S_ISREG(info.st_mode):
                 anonymous += info.st_size
                 files[info.st_dev, info.st_ino] = (info.st_size, info.st_blocks * 512)
+    elif APPLE:
+        # Darwin exposes descriptors via /dev/fd. An unlinked rebuild staging
+        # file has no path left to discover with a directory walk.
+        try:
+            descriptors = os.listdir("/dev/fd")
+        except OSError:
+            descriptors = []
+        for fd in descriptors:
+            if fd in {"0", "1", "2"}:
+                continue
+            try:
+                info = os.fstat(int(fd))
+            except (OSError, ValueError):
+                continue
+            key = (info.st_dev, info.st_ino)
+            if info.st_nlink == 0 and stat.S_ISREG(info.st_mode) and key not in files:
+                anonymous += info.st_size
+                files[key] = (info.st_size, info.st_blocks * 512)
     return sum(v[0] for v in files.values()), sum(v[1] for v in files.values()), anonymous
 
 

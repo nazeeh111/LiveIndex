@@ -21,13 +21,14 @@ from .encoders import Encoder, Portable, normalized
 from .models import Conflict, Source
 from .vectors import Codec, ScanCache, VectorCache
 
-_FORMAT = 2
+_FORMAT = 3
 _MAGIC = 0x4C495658
 _UPGRADE = [
     "CREATE TABLE identity (token BLOB PRIMARY KEY NOT NULL)",
     "INSERT INTO identity VALUES(randomblob(16))",
     "CREATE TABLE incomplete (root TEXT PRIMARY KEY, issue TEXT NOT NULL)",
 ]
+_SPLITS = "CREATE INDEX IF NOT EXISTS split_lines ON chunks(key,id) WHERE col>1 AND box IS NULL"
 _SCHEMA = [
     *_UPGRADE,
     """CREATE TABLE state (
@@ -44,6 +45,7 @@ _SCHEMA = [
       ON DELETE CASCADE, line INTEGER NOT NULL, col INTEGER NOT NULL, page INTEGER,
       box TEXT, body TEXT NOT NULL)""",
     "CREATE INDEX by_source ON chunks(key)",
+    _SPLITS,
     """CREATE VIRTUAL TABLE words USING fts5(body, content='chunks', content_rowid='id',
           tokenize='unicode61 remove_diacritics 2')""",
     """CREATE TRIGGER add_word AFTER INSERT ON chunks BEGIN
@@ -96,6 +98,8 @@ class Storage:
         self.path = Path(path).absolute()
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._model_key = None
+        if not math.isfinite(timeout) or timeout < 0:
+            raise ValueError("Use a finite nonnegative timeout")
         self.timeout = timeout
         self.reuse_unchanged = reuse_unchanged
         self.reused = 0
@@ -128,7 +132,23 @@ class Storage:
             pass
         else:
             os.close(fd)
-        with self._connection() as db:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                self._initialize(bits, max(0, deadline - time.monotonic()))
+                break
+            except sqlite3.OperationalError as exc:
+                # A concurrent first open can make PRAGMA journal_mode=WAL
+                # return SQLITE_BUSY without invoking SQLite's busy handler.
+                code = getattr(exc, "sqlite_errorcode", 0) & 255
+                remaining = deadline - time.monotonic()
+                if code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) or remaining <= 0:
+                    raise
+                time.sleep(min(0.01, remaining))
+        self.scans = ScanCache(scan_cache_bytes, self.codec.block_size)
+
+    def _initialize(self, bits, timeout):
+        with self._connection(timeout=timeout) as db:
             app = db.execute("PRAGMA application_id").fetchone()[0]
             if app == 0:
                 if (
@@ -152,7 +172,7 @@ class Storage:
                 db.commit()
             if db.execute("PRAGMA application_id").fetchone()[0] != _MAGIC or db.execute(
                 "PRAGMA user_version"
-            ).fetchone()[0] not in (1, _FORMAT):
+            ).fetchone()[0] not in (1, 2, _FORMAT):
                 raise ValueError("Unknown database or index format")
             name, dim, stored_bits = db.execute(
                 "SELECT fingerprint,dimensions,bits FROM state"
@@ -162,12 +182,14 @@ class Storage:
             if bits is not None and bits != stored_bits:
                 raise ValueError(f"Index uses {stored_bits}-bit codes")
             self.codec = Codec(dim, stored_bits)
-            self.scans = ScanCache(scan_cache_bytes, self.codec.block_size)
-            if db.execute("PRAGMA user_version").fetchone()[0] == 1:
+            if db.execute("PRAGMA user_version").fetchone()[0] < _FORMAT:
                 db.execute("BEGIN IMMEDIATE")
-                if db.execute("PRAGMA user_version").fetchone()[0] == 1:
+                version = db.execute("PRAGMA user_version").fetchone()[0]
+                if version == 1:
                     for statement in _UPGRADE:
                         db.execute(statement)
+                if version in (1, 2):
+                    db.execute(_SPLITS)
                     db.execute(f"PRAGMA user_version={_FORMAT}")
                 db.commit()
             self._identity = db.execute("SELECT token FROM identity").fetchone()
@@ -209,7 +231,7 @@ class Storage:
             yield db
 
     @contextmanager
-    def _connection(self):
+    def _connection(self, *, timeout=None):
         if self._model_key is not None and self._model_key != (
             self.encoder.fingerprint,
             self.encoder.dimensions,
@@ -217,7 +239,9 @@ class Storage:
             raise ValueError("Encoder identity changed. Reopen the correct index")
         if self._identity is not None and not os.path.samestat(self._file, self.path.stat()):
             raise Conflict("Database replaced. Reopen the index")
-        db = sqlite3.connect(self.path, timeout=self.timeout, isolation_level=None)
+        db = sqlite3.connect(
+            self.path, timeout=self.timeout if timeout is None else timeout, isolation_level=None
+        )
         try:
             if (
                 self._identity is not None
@@ -559,6 +583,10 @@ class Storage:
                     storage[suffix or "database"] = os.stat(str(self.path) + suffix).st_size
                 except FileNotFoundError:
                     storage[suffix] = 0
+            try:
+                storage["-writer"] = os.stat(str(self.path.resolve()) + "-writer").st_size
+            except FileNotFoundError:
+                pass
             return {
                 "revision": revision,
                 "generation": db.execute("SELECT generation FROM state").fetchone()[0],

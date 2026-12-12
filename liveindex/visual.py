@@ -88,8 +88,12 @@ class VisualIndex(Index):
                 image_bytes = render(raw, source.kind, number, pixels=1024)
                 with Image.open(io.BytesIO(image_bytes)) as image:
                     with self._image_lock:
-                        vector = self.vision.image(image.convert("RGB"))
-                    packed = _unit(vector, self.vision.dimensions).astype("<f2").tobytes()
+                        # Some encoder implementations lend the same output buffer
+                        # to image and text calls. Take ownership before releasing it.
+                        vector = _unit(
+                            self.vision.image(image.convert("RGB")), self.vision.dimensions
+                        )
+                    packed = vector.astype("<f2").tobytes()
                     regions.append(
                         Region(self.vision.fingerprint, source.digest, number, None, packed)
                     )
@@ -157,6 +161,7 @@ class VisualIndex(Index):
         if (
             not isinstance(query, str)
             or not query.strip()
+            or "\0" in query
             or len(query) > 4096
             or not 1 <= k <= 1000
         ):

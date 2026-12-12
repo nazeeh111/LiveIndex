@@ -31,7 +31,13 @@ function! s:FindLiveIndex(query, mode) abort
     endif
     if !has_key(files, path)
       let binary = readfile(path, 'b')
-      let files[path] = [sha256(join(binary, "\n")), readfile(path)]
+      let lines = readfile(path)
+      let loaded = bufnr(path)
+      if loaded > 0 && bufloaded(loaded) && getbufline(loaded, 1, '$') !=# lines
+        let files[path] = ['', []]
+      else
+        let files[path] = [sha256(join(binary, "\n")), lines]
+      endif
     endif
     let [digest, lines] = files[path]
     if digest !=# hit.digest || hit.line > len(lines)
@@ -61,5 +67,6 @@ endfunction
 
 command! -nargs=+ LiveIndex call <SID>FindLiveIndex(<q-args>, 'hybrid')
 command! -nargs=+ LiveIndexLiteral call <SID>FindLiveIndex(<q-args>, 'literal')
-command! -nargs=0 LiveIndexHere call <SID>FindLiveIndex(expand('<cword>'), 'literal')
+command! -nargs=+ LiveIndexIdentifier call <SID>FindLiveIndex(<q-args>, 'identifier')
+command! -nargs=0 LiveIndexHere call <SID>FindLiveIndex(expand('<cword>'), 'identifier')
 command! -nargs=1 -complete=dir LiveIndexSync call <SID>SyncLiveIndex(<f-args>)

@@ -72,3 +72,52 @@ def test_wrong_visual_identity_rolls_back(tmp_path):
         index.apply([replace(s, regions=(region,))])
     assert index.revision == 1
     assert index.check(deep=True) == 1
+
+
+def test_reusable_image_buffer_cannot_be_overwritten_by_query(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event, Lock
+
+    image = pytest.importorskip("PIL.Image")
+    monkeypatch.setattr("liveindex.ingest.extract_visual", lambda raw, kind: ([], ["no OCR text"]))
+    root = tmp_path / "photos"
+    root.mkdir()
+    image.new("RGB", (16, 16), "red").save(root / "red.png")
+
+    class Reusing(Color):
+        buffer = np.empty(3, dtype=np.float32)
+
+        def image(self, pixels):
+            self.buffer[:] = super().image(pixels)
+            return self.buffer
+
+        def text(self, text):
+            self.buffer[:] = super().text(text)
+            return self.buffer
+
+    released, resume, lock = Event(), Event(), Lock()
+
+    class InterleavedLock:
+        def __enter__(self):
+            lock.acquire()
+
+        def __exit__(self, *_):
+            first = not released.is_set()
+            lock.release()
+            if first:
+                released.set()
+                assert resume.wait(20)
+
+    index = VisualIndex(tmp_path / "images.db", vision=Reusing())
+    index._image_lock = InterleavedLock()
+    with ThreadPoolExecutor(1) as pool:
+        ingest = pool.submit(sync, index, root)
+        try:
+            assert released.wait(20)
+            assert not index.search("blue", mode="visual").hits
+        finally:
+            resume.set()
+        assert ingest.result(20)["revision"] == 1
+    assert index.check(deep=True) == 1
+    assert index.search("red", mode="visual").hits[0].score == pytest.approx(1)
+    assert index.search("blue", mode="visual").hits[0].score == pytest.approx(0)

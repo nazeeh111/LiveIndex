@@ -109,3 +109,26 @@ def test_bad_files_and_ocr_boxes(tmp_path):
     assert line.text == "tide level"
     assert line.box == (0.1, 0.1, 0.5, 0.2)
     assert line.page == 3
+
+
+def test_whitespace_roundtrip_and_legacy_incomplete_note(api):
+    request, index = api
+    body = " \n" * 620 + "entry\n" + "\t " * 1100 + "\nexact_place\n" + " " * 1200
+    index.put("note", body)
+    answer = index.search("exact_place", mode="identifier")
+    (hit,) = answer.hits
+    assert hit.line == body[: body.index("exact_place")].count("\n") + 1
+    status, data = request(f"/api/source?chunk={hit.chunk}&revision={answer.revision}")
+    assert status == 200 and data["context"] == body
+    assert data["context_complete"]
+    from dataclasses import replace
+
+    from liveindex import Part, Source
+
+    # Simulate missing blank parts in a note written by an earlier development build.
+    index.apply([replace(Source.text("earlier", body), parts=(Part("exact_place"),))])
+    current = index.search("exact_place", mode="literal")
+    old = next(h for h in current.hits if h.key == "earlier")
+    status, data = request(f"/api/source?chunk={old.chunk}&revision={current.revision}")
+    assert status == 200 and data["context_complete"] is False
+    assert not data.get("context")

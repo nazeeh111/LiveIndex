@@ -39,6 +39,76 @@ def _lexical(db, query, limit):
     ]
 
 
+def _identifier_continues(db, cid, *, before):
+    """A chunk boundary is not an identifier boundary within a source."""
+    key, page, box, line, column, body = db.execute(
+        "SELECT key,page,box,line,col,body FROM chunks WHERE id=?", (cid,)
+    ).fetchone()
+    if box:
+        return False
+    side = "id<? ORDER BY id DESC" if before else "id>? ORDER BY id"
+    other = db.execute(
+        f"SELECT page,box,line,col,body FROM chunks WHERE key=? AND {side} LIMIT 1",
+        (key, cid),
+    ).fetchone()
+    if not other or other[0] != page or other[1]:
+        return False
+    earlier, later = (line, column, body), other[2:]
+    if before:
+        earlier, later = later, earlier
+    row, col, text = earlier
+    end = (
+        row + text.count("\n"),
+        len(text) - text.rfind("\n") if "\n" in text else col + len(text),
+    )
+    ch = text[-1] if before else later[2][0]
+    return end == later[:2] and (ch == "_" or ch.isalnum())
+
+
+def _across_splits(db, query, pattern, known):
+    """Find whole identifiers crossing a mid-line cut, including in older indexes.
+
+    The partial split_lines index limits this pass to continuations. Fetch the
+    preceding part and at most a query's worth of following text. Never use
+    an OCR region, another page or a gap in the source as an adjacent chunk.
+    """
+    if len(query) < 2:
+        return
+    for cid, key, page, line, column, body in db.execute(
+        "SELECT id,key,page,line,col,body FROM chunks WHERE col>1 AND box IS NULL ORDER BY key,id"
+    ):
+        prior = db.execute(
+            "SELECT id,page,box,line,col,body FROM chunks WHERE key=? AND id<? ORDER BY id DESC LIMIT 1",
+            (key, cid),
+        ).fetchone()
+        if not prior or prior[0] in known or prior[1] != page or prior[2]:
+            continue
+        anchor, _, _, row, col, text = prior
+        end = (
+            row + text.count("\n"),
+            len(text) - text.rfind("\n") if "\n" in text else col + len(text),
+        )
+        if end != (line, column):
+            continue
+        right = body
+        if len(right) < len(query) and "\n" not in right:
+            for next_page, box, n, c, more in db.execute(
+                "SELECT page,box,line,col,body FROM chunks WHERE key=? AND id>? ORDER BY id",
+                (key, cid),
+            ):
+                if box or next_page != page or (n, c) != (line, column + len(right)):
+                    break
+                right += more
+                if len(right) >= len(query) or "\n" in more:
+                    break
+        joined = text + right
+        match = pattern.search(joined, max(0, len(text) - len(query) + 1))
+        if match and match.start() < len(text):
+            if not match.start() and _identifier_continues(db, anchor, before=True):
+                continue
+            yield anchor, joined, match.span()
+
+
 def _identifier(db, query, k):
     # FTS5 narrows the search. Verify punctuation, case and identifier boundaries
     # against the exact source, retaining the first valid occurrence in a passage.
@@ -52,13 +122,26 @@ def _identifier(db, query, k):
     for cid, body, rank in db.execute(
         "SELECT rowid,body,rank FROM words WHERE words MATCH ? ORDER BY rank,rowid", (expression,)
     ):
-        match = pattern.search(body)
-        if match:
+        for match in pattern.finditer(body):
+            if match.start() == 0 and _identifier_continues(db, cid, before=True):
+                continue
+            if match.end() == len(body) and _identifier_continues(db, cid, before=False):
+                continue
             found.append((cid, -rank))
             spans[cid] = match.span()
+            break
+        if len(found) == k:
+            break
+    extra = {}
+    if len(found) < k:
+        for anchor, body, span in _across_splits(db, query, pattern, spans):
+            record = _rows(db, [anchor])[anchor]
+            extra[anchor] = (*record[:-2], body, record[-1])
+            spans[anchor] = span
+            found.append((anchor, 0.0))
             if len(found) == k:
                 break
-    return found, spans
+    return found, spans, extra
 
 
 def _rows(db, ids):
@@ -227,7 +310,7 @@ class Index(Storage):
             rows = {}
             spans = {}
             if mode == "identifier":
-                scores, spans = _identifier(db, query, k)
+                scores, spans, rows = _identifier(db, query, k)
             elif mode == "literal":
                 scores, rows = _literal(db, query, k)
             elif mode == "lexical":
@@ -270,6 +353,8 @@ class Index(Storage):
                             fused[cid] += literal_boost(rows[cid][-2], query)
                         scores = sorted(fused.items(), key=lambda x: (-x[1], x[0]))
             rows.update(_rows(db, [cid for cid, _ in scores[:k] if cid not in rows]))
+            if mode == "lexical":
+                spans = {cid: _term_span(rows[cid][-2], query) for cid, _ in scores[:k]}
             hits = tuple(
                 _hit(cid, rows[cid], score, query, spans.get(cid)) for cid, score in scores[:k]
             )

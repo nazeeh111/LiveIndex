@@ -362,3 +362,78 @@ def test_identifiers_respect_case_and_boundaries(tmp_path):
     assert index.search("Clock_id", mode="identifier").hits[0].line == 4
     with pytest.raises(ValueError, match="literal"):
         index.search("++", mode="identifier")
+
+
+def test_identifier_cannot_match_a_token_cut_at_page_or_chunk_edges(tmp_path):
+    from liveindex import Part
+
+    db = Index(tmp_path / "symbols")
+    db.put("tail", "x" * 1050 + "alias_name")
+    db.put("head", "." * 1040 + "alias_name" + "_extra")
+    db.put("again", "x" * 1050 + "alias_name\nalias_name")
+    pages = (Part("x" * 1050, page=1), Part("alias_name", page=2))
+    db.apply([Source("pages", pages, "custom", 1060, "pdf")])
+    found = db.search("alias_name", mode="identifier").hits
+    assert {(h.key, h.line, h.column) for h in found} == {("again", 2, 1), ("pages", 1, 1)}
+
+
+def test_spanning_identifier_and_lexical_token_anchor(tmp_path):
+    db = Index(tmp_path / "db")
+    db.put("intro", ";" * 1047 + "clock_id()")
+    assert not db.search("clo", mode="identifier").hits
+    assert not db.search("ck_id", mode="identifier").hits
+    (match,) = db.search("clock_id", mode="identifier").hits
+    assert (match.line, match.column, match.text[match.start : match.end]) == (1, 1048, "clock_id")
+    db.put("body", "catalog\ncat")
+    (term,) = db.search("cat", mode="lexical").hits
+    assert (term.line, term.column) == (2, 1)
+    long_name = "sensor" + "r" * 2350 + "_reading"
+    db.put("long", "." * 1048 + long_name + " = 9")
+    (match,) = db.search(long_name, mode="identifier").hits
+    assert match.column == 1049 and match.text[match.start : match.end] == long_name
+    db.put("long", "." * 1048 + long_name + "s")
+    assert not db.search(long_name, mode="identifier").hits
+    db.delete("intro")
+    assert not db.search("clock_id", mode="identifier").hits
+
+
+def test_migrate_v2_index_keeps_hits_and_existing_editions(tmp_path):
+    db = Index(tmp_path / "before")
+    db.put("source", "." * 1047 + "clock_id()")
+    before = db.search("clock_id", mode="literal")
+    with db._connection() as link:
+        link.executescript("DROP INDEX IF EXISTS split_lines; PRAGMA user_version=2;")
+    with pytest.raises(ValueError, match="8-bit"):
+        Index(db.path, bits=4)
+    with sqlite3.connect(db.path) as link:
+        assert link.execute("PRAGMA user_version").fetchone() == (2,)
+    after = Index(db.path)
+    assert before.hits == after.search("clock_id", mode="literal").hits
+    assert after.search("clock_id", mode="identifier").hits[0].source_revision == 1
+    with after._connection() as link:
+        assert link.execute("PRAGMA user_version").fetchone() == (3,)
+        assert "split_lines" in str(
+            link.execute(
+                "EXPLAIN QUERY PLAN SELECT key,id FROM chunks WHERE col>1 AND box IS NULL ORDER BY key,id"
+            ).fetchall()
+        )
+    assert after.check(deep=True) == before.revision
+
+
+def test_racing_first_opens(tmp_path):
+    from threading import Barrier
+
+    count = 10
+    with ThreadPoolExecutor(count) as workers:
+        for i in range(4):
+            path = tmp_path / f"cold-{i}.db"
+            ready = Barrier(count)
+
+            def start(_n, path=path, ready=ready):
+                ready.wait(timeout=30)
+                return Index(path)
+
+            handles = list(workers.map(start, range(count)))
+            assert handles[0].put("source", "current") == 1
+            assert all(h.revision == 1 for h in handles)
+            assert handles[-1].check(deep=True) == 1

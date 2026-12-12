@@ -98,22 +98,35 @@ function toast(text) {
   toastTimer = setTimeout(() => { $('toast').hidden = true }, 2800)
 }
 
-async function readStatus() {
-  info = await api('status')
+function gapCount(count) {
+  $('gapCount').textContent = count
+  $('gapCount').toggleAttribute('data-zero', !count)
+}
+
+function displayStatus(current) {
+  info = current
   $('scope').textContent = info.demo ? 'North pier · Sample collection' : base(info.collection || info.name)
   $('version').textContent = 'Revision ' + info.revision
   $('version').title = 'Results use one committed revision'
-  $('gapCount').textContent = info.gaps.length
-  $('gapCount').toggleAttribute('data-zero', !info.gaps.length)
+  gapCount(info.gaps.length)
   $('sourceCount').textContent = info.sources.toLocaleString('en')
   $('hint').textContent = plural(info.chunks, 'passage') + ' in ' + plural(info.sources, 'source')
   $('add').hidden = !info.writable
   if (info.vision && !$('mode').querySelector('[value="visual"]')) {
     $('mode').add(new Option('Visual','visual'))
   }
-  const c = info.cache
-  document.querySelector('.meter i').style.width = 100 * c.payload_bytes / Math.max(1, c.budget_bytes) + '%'
-  $('cache').textContent = human(c.payload_bytes) + ' of ' + human(c.budget_bytes)
+  const used = info.cache.payload_bytes + info.scan_cache.payload_bytes
+  const budget = info.cache.budget_bytes + info.scan_cache.budget_bytes
+  document.querySelector('.meter i').style.width = 100 * used / Math.max(1, budget) + '%'
+  $('cache').textContent = human(used) + ' of ' + human(budget)
+}
+
+async function readStatus() {
+  const ticket = sequence
+  const current = await api('status')
+  if (ticket !== sequence) return false
+  displayStatus(current)
+  return true
 }
 function remember(q) {
   recent = [q, ...recent.filter(v => v !== q)].slice(0, 6)
@@ -292,7 +305,7 @@ async function show(n, open = false, match = 0) {
     $('zoom').hidden = !media
     $('zoom').setAttribute('aria-pressed','false')
     $('actions').hidden = $('location').hidden = $('foot').hidden = false
-    $('edit').hidden = !info.writable || data.file
+    $('edit').hidden = !info.writable || data.file || data.context_complete === false
     $('save').hidden = !data.file
     const verification = tag('span', data.file ? 'Verified against file' : 'Indexed note')
     verification.prepend(icon('check'))
@@ -321,6 +334,10 @@ async function show(n, open = false, match = 0) {
       if (ticket !== sourceTicket) return
       const region = frame.querySelector('.region')
       if (region) region.scrollIntoView({block:'center'})
+    } else if (data.context_complete === false) {
+      const warning = showStatus($('viewer'),'Only a passage is available',
+        'The saved passages do not reproduce the original content. Restore the source before editing.')
+      warning.append(tag('pre', data.text))
     } else showLines(data,hit)
   } catch(error) {
     if (ticket !== sourceTicket) return
@@ -352,6 +369,7 @@ async function search() {
     if (ticket !== sequence) return
     remember(query)
     $('version').textContent = 'Revision ' + result.revision
+    gapCount(result.gaps)
     if (result.gaps) report(plural(result.gaps,'source gap') + ' may affect these results. Review Ingestion gaps.')
     $('time').textContent = result.elapsed_ms.toFixed(1)+' ms'
     ranked = result.hits.map(hit => ({...hit,revision:result.revision}))
@@ -361,10 +379,8 @@ async function search() {
     if (ticket === sequence) {
       const latest = await api('status')
       if (ticket !== sequence) return
-      info.cache = latest.cache
-      $('cache').textContent = human(latest.cache.payload_bytes)+' of '+human(latest.cache.budget_bytes)
-      document.querySelector('.meter i').style.width = 100*latest.cache.payload_bytes/Math.max(latest.cache.budget_bytes,1)+'%'
-      if (latest.revision !== result.revision) report('The index changed. Refresh for the latest revision.')
+      if (latest.revision === result.revision) displayStatus(latest)
+      else report('The index changed. Refresh for the latest revision.')
     }
   } catch(error) {
     if (ticket !== sequence) return
@@ -385,6 +401,7 @@ async function list(offset = 0) {
     $('total').textContent = 'Loading…'
   }
   try {
+    if (!offset && !await readStatus()) return
     if (view === 'gaps') {
       $('total').textContent = plural(info.gaps.length,'gap')
       for (const gap of info.gaps) addRow({...gap,kind:'alert'})
@@ -425,8 +442,7 @@ async function switchView(next) {
 }
 async function refresh() {
   try {
-    await readStatus()
-    await switchView(view)
+    if (await readStatus()) await switchView(view)
   } catch(error) { report(error.message) }
 }
 function modal(title) {
@@ -460,13 +476,17 @@ async function maintain(button,action) {
   }
 }
 async function details() {
-  try { await readStatus() } catch(error) { report(error.message); return }
+  let info
+  try { info = await api('status') } catch(error) { report(error.message); return }
   const body = modal('Index details')
   records(body,[
     ['Revision',info.revision],['Rebuilds',info.generation],['Passages',info.chunks.toLocaleString('en')],
     ['Encoder',info.encoder],['Packed vectors',info.bits+' bit · '+human(info.code_bytes)],
     ['Database and log',human(Object.values(info.storage).reduce((a,b)=>a+b,0))],
-    ['Cache policy',info.cache.policy],['Cache hits',info.cache.hits],['Evictions',info.cache.evictions]
+    ['Full vectors',human(info.cache.payload_bytes)+' / '+human(info.cache.budget_bytes)],
+    ['Packed scan cache',human(info.scan_cache.payload_bytes)+' / '+human(info.scan_cache.budget_bytes)],
+    ['Cache policy',info.cache.policy],['Full-vector hits',info.cache.hits],['Evictions',info.cache.evictions],
+    ['Packed scan hits',info.scan_cache.hits],['Read grace',info.read_grace_ms+' ms']
   ])
   if (info.demo) body.append(tag('p','The sample fieldbook includes precomputed OCR. Notes in this demo are temporary.'))
   if (!info.writable) body.append(tag('p','Read-only session. Start the server with --write to enable changes.'))
@@ -497,19 +517,21 @@ function note(selected = null) {
   text.required = true
   text.maxLength = 100000
   text.value = selected?.data.context || ''
+  const original = text.value
   label.append(text)
   const error = tag('p','','error')
   const submit = tag('button','Save note','primary')
   submit.type = 'submit'
   const actions = tag('div','','bottom')
   async function save(remove) {
-    const key = name.value.trim()
+    const key = editing ? selected.data.key : name.value.trim()
     if (!key || (!remove && !text.value.trim())) { error.textContent = 'Enter a name and text'; return }
     submit.disabled = true
     const data = {expected_revision:revision}
     if (remove) data.delete = [key]
     else {
-      data.upserts = [{key,text:text.value}]
+      const content = editing && text.value === original ? selected.data.context : text.value
+      data.upserts = [{key,text:content}]
       if (!editing) data.create_only = true
     }
     try {
