@@ -11,7 +11,7 @@ from collections import defaultdict
 from .models import Hit, Results
 from .storage import Storage, groups, slots
 
-MODES = ("hybrid", "semantic", "lexical", "literal", "exact")
+MODES = ("hybrid", "semantic", "lexical", "identifier", "literal", "exact")
 
 
 def literal_boost(text, query):
@@ -37,6 +37,28 @@ def _lexical(db, query, limit):
             (expression, limit),
         )
     ]
+
+
+def _identifier(db, query, k):
+    # FTS5 narrows the search. Verify punctuation, case and identifier boundaries
+    # against the exact source, retaining the first valid occurrence in a passage.
+    tokens = re.findall(r"[^\W_]+", query, re.UNICODE)
+    if not tokens:
+        raise ValueError("Identifier needs a letter or digit. Use literal for punctuation")
+    expression = '"' + " ".join(tokens) + '"'
+    pattern = re.compile(r"(?<!\w)" + re.escape(query) + r"(?!\w)")
+    found = []
+    spans = {}
+    for cid, body, rank in db.execute(
+        "SELECT rowid,body,rank FROM words WHERE words MATCH ? ORDER BY rank,rowid", (expression,)
+    ):
+        match = pattern.search(body)
+        if match:
+            found.append((cid, -rank))
+            spans[cid] = match.span()
+            if len(found) == k:
+                break
+    return found, spans
 
 
 def _rows(db, ids):
@@ -125,10 +147,12 @@ def _literal(db, query, k):
     return scores, rows
 
 
-def _hit(cid, row, score, query):
+def _hit(cid, row, score, query, span=None):
     key, digest, kind, at, line, col, page, box, body, root = row
     start = body.find(query)
-    if start >= 0:
+    if span is not None:
+        start, end = span
+    elif start >= 0:
         end = start + len(query)
     else:
         match = re.search(re.escape(query), body, re.IGNORECASE)
@@ -201,7 +225,10 @@ class Index(Storage):
                 "SELECT (SELECT count(*) FROM sources WHERE issue IS NOT NULL) + (SELECT count(*) FROM incomplete)"
             ).fetchone()[0]
             rows = {}
-            if mode == "literal":
+            spans = {}
+            if mode == "identifier":
+                scores, spans = _identifier(db, query, k)
+            elif mode == "literal":
                 scores, rows = _literal(db, query, k)
             elif mode == "lexical":
                 scores = _lexical(db, query, k)
@@ -245,5 +272,7 @@ class Index(Storage):
                             fused[cid] += literal_boost(rows[cid][-2], query)
                         scores = sorted(fused.items(), key=lambda x: (-x[1], x[0]))
             rows.update(_rows(db, [cid for cid, _ in scores[:k] if cid not in rows]))
-            hits = tuple(_hit(cid, rows[cid], score, query) for cid, score in scores[:k])
+            hits = tuple(
+                _hit(cid, rows[cid], score, query, spans.get(cid)) for cid, score in scores[:k]
+            )
         return Results(revision, gaps, hits, (time.perf_counter() - begin) * 1000)

@@ -349,3 +349,16 @@ def test_reuse_never_moves_identity_or_stale_location(tmp_path, bits):
     index.apply([document("a", "clock drift", "tide table", "file transfer")])
     assert index.status()["reused"] == 3
     assert index.check(deep=True) == 4
+
+
+def test_identifiers_respect_case_and_boundaries(tmp_path):
+    index = Index(tmp_path / "db")
+    index.put("math", "long_clock_id\nclock_id2\nclock_id(foo)\nClock_id")
+    index.put("test", "clock id")
+    (hit,) = index.search("clock_id", mode="identifier").hits
+    assert (hit.key, hit.line, hit.column) == ("math", 3, 1)
+    assert hit.text[hit.start : hit.end] == "clock_id"
+    assert not index.search("CLOCK_id", mode="identifier").hits
+    assert index.search("Clock_id", mode="identifier").hits[0].line == 4
+    with pytest.raises(ValueError, match="literal"):
+        index.search("++", mode="identifier")

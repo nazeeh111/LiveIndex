@@ -6,6 +6,9 @@ if (token) sessionStorage.setItem('li-token', token)
 history.replaceState(null, '', location.pathname)
 
 const paths = {
+  zoom: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6M7 10h6M10 7v6',
+  prev: 'm14 6-6 6 6 6',
+  next: 'm10 6 6 6-6 6',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6',
   folder: 'M3 5h7l2 3h9v11H3z',
   stack: 'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
@@ -66,7 +69,7 @@ const base = path => path.split('/').at(-1)
 const plural = (n, word) => n.toLocaleString('en') + ' ' + word + (n === 1 ? '' : 's')
 let info, selection, pageUrl, toastTimer
 let view = 'search', sequence = 0, sourceTicket = 0
-let recent = [], hits = [], active = -1
+let recent = [], hits = [], active = -1, ranked = [], grouped = true
 const compact = matchMedia('(max-width:680px)')
 
 async function api(path, data, binary = false) {
@@ -133,14 +136,22 @@ function snippet(hit) {
   const p = tag('p', '', 'snippet')
   const chars = [...hit.text]
   const start = hit.start || 0
-  const from = Math.max(0, start - 36)
+  let from = Math.max(0, start - 40)
+  const boundary = chars.slice(from,start).join('').search(/[.?!]\s+|\n/)
+  if (boundary >= 0) {
+    from += boundary + 1
+    while (from < start && /\s/.test(chars[from])) from++
+  } else if (from) {
+    while (from < start && !/\s/.test(chars[from-1])) from++
+  }
   const end = hit.end || start
   const text = (a, b) => chars.slice(a,b).join('').replace(/\s+/g,' ')
-  if (from) p.append('…')
+  if (from && boundary < 0) p.append('… ')
   p.append(text(from,start))
   if (end > start) p.append(tag('mark',text(start,end)))
-  p.append(text(end, end+144))
-  if (chars.length > end+144) p.append('…')
+  const rest = chars.slice(end, end+150).join('')
+  const stop = rest.search(/[.?!](?:\s|$)|\n/)
+  p.append(stop > 14 ? rest.slice(0,stop+1) : rest.replace(/\s+/g,' '))
   return p
 }
 function locationText(hit) {
@@ -160,8 +171,45 @@ function addRow(hit) {
   if (hit.issue) row.append(tag('p',hit.issue,'snippet error'))
   else if (hit.text !== undefined) row.append(snippet(hit))
   else row.append(tag('p',hit.root ? hit.key.slice(hit.root.length+1) : 'Local note','snippet path'))
+  if (hit.related?.length > 1) {
+    const more = tag('span', plural(hit.related.length, 'passage') + ' in these results', 'related')
+    more.prepend(icon('stack'))
+    row.append(more)
+  }
   row.dataset.row = n
   $('items').append(row)
+}
+
+function renderRanking() {
+  hits = []
+  active = -1
+  $('items').replaceChildren()
+  const byKey = new Map()
+  for (const hit of ranked) {
+    if (!byKey.has(hit.key)) byKey.set(hit.key, [])
+    byKey.get(hit.key).push(hit)
+  }
+  $('group').hidden = ranked.length === byKey.size
+  $('group').setAttribute('aria-pressed', String(grouped))
+  $('total').textContent = grouped && byKey.size < ranked.length
+    ? plural(byKey.size, 'source')
+    : (ranked.length === 30 ? 'Top ' : '') + plural(ranked.length,'result')
+  if (grouped) {
+    for (const related of byKey.values()) addRow({...related[0],related})
+  } else ranked.forEach(addRow)
+}
+
+function syntax(cell,text,code) {
+  if (!code) { cell.append(text); return }
+  const pattern = /(#.*|\/\/.*|"""[^"]*"""|"[^"]*"|'[^']*'|\b(?:async|class|def|function|return|fn|import|from|let|var|const|if|else|for|in|while|try|except|yield|public|private|int|float|bool|str)\b)/g
+  let pos = 0
+  for (const m of text.matchAll(pattern)) {
+    cell.append(text.slice(pos, m.index))
+    const cls = /^[#\/]/.test(m[0]) ? 'comment' : /^["']/.test(m[0]) ? 'string' : 'keyword'
+    cell.append(tag('span',m[0],cls))
+    pos = m.index + m[0].length
+  }
+  cell.append(text.slice(pos))
 }
 
 function showLines(data,hit) {
@@ -180,8 +228,10 @@ function showLines(data,hit) {
       const chars = [...lines[n-1]]
       const pos = column - 1
       const len = hit.end - hit.start
-      cell.append(chars.slice(0,pos).join(''),tag('mark',chars.slice(pos,pos+len).join('')),chars.slice(pos+len).join(''))
-    } else cell.textContent = lines[n-1] || ' '
+      syntax(cell,chars.slice(0,pos).join(''),data.kind==='code')
+      cell.append(tag('mark',chars.slice(pos,pos+len).join('')))
+      syntax(cell,chars.slice(pos+len).join(''),data.kind==='code')
+    } else syntax(cell,lines[n-1] || ' ',data.kind==='code')
     row.append(tag('span',n),cell)
     list.append(row)
   }
@@ -193,8 +243,9 @@ function showLines(data,hit) {
   if (focus) focus.scrollIntoView({block:'center'})
 }
 
-async function show(n, open = false) {
-  const hit = hits[n]
+async function show(n, open = false, match = 0) {
+  const related = hits[n]?.related || []
+  const hit = related[match] || hits[n]
   if (!hit) return
   active = n
   const previous = $('items').querySelector('[aria-current]')
@@ -217,8 +268,26 @@ async function show(n, open = false) {
     selection = {data,hit,params}
     $('sourceName').title = data.key
     const spot = data.page ? locationText(data) : 'Line '+(hit.line || data.line)+' · Column '+(hit.column || data.column)
-    const loc = hit.root ? data.key.slice(hit.root.length+1) : 'Local note'
-    $('location').replaceChildren(tag('span',loc),tag('span',spot))
+    const context = hit.root ? data.key.slice(hit.root.length+1).split('/').slice(0,-1).join('/') : ''
+    const media = data.kind === 'pdf' || data.kind === 'image'
+    const kind = data.file ? ({code:'Source code', text:'Text document', notebook:'Notebook'}[data.kind] || (data.box ? 'Scanned text' : 'Document')) : 'Local note'
+    const sourceLabel = tag('span',context || kind)
+    sourceLabel.title = data.key
+    $('location').replaceChildren(sourceLabel)
+    if (related.length > 1) {
+      const move = tag('div','','switcher')
+      for (const [direction,action] of [['prev',-1],['next',1]]) {
+        const b = button('',()=>show(n,true,(match+action+related.length)%related.length),'icon')
+        b.setAttribute('aria-label', action < 0 ? 'Previous passage in this file' : 'Next passage in this file')
+        b.append(icon(direction))
+        move.append(b)
+        if (action<0) move.append(tag('span',(match+1)+' of '+related.length))
+      }
+      $('location').append(move)
+    }
+    $('location').append(tag('span',spot))
+    $('zoom').hidden = !media
+    $('zoom').setAttribute('aria-pressed','false')
     $('actions').hidden = $('location').hidden = $('foot').hidden = false
     $('edit').hidden = !info.writable || data.file
     $('save').hidden = !data.file
@@ -234,6 +303,11 @@ async function show(n, open = false) {
       pageUrl = URL.createObjectURL(blob)
       img.src = pageUrl
       frame.append(img)
+      $('zoom').onclick = () => {
+        const zoomed = frame.classList.toggle('enlarged')
+        $('zoom').setAttribute('aria-pressed',String(zoomed))
+        frame.querySelector('.region')?.scrollIntoView({block:'center',inline:'center'})
+      }
       if (data.box) {
         const region = tag('div','','region')
         ;['left','top','width','height'].forEach((v,i) => { region.style[v] = 100 * data.box[i] + '%' })
@@ -261,6 +335,7 @@ async function search() {
   report()
   clearSource()
   $('items').replaceChildren()
+  $('group').hidden = true
   $('time').textContent = ''
   if (!query) {
     $('total').textContent = 'Results'
@@ -275,9 +350,9 @@ async function search() {
     remember(query)
     $('version').textContent = 'Revision ' + result.revision
     if (result.gaps) report(plural(result.gaps,'source gap') + ' may affect these results. Review Ingestion gaps.')
-    $('total').textContent = plural(result.hits.length,'result')
     $('time').textContent = result.elapsed_ms.toFixed(1)+' ms'
-    for (const hit of result.hits) addRow({...hit,revision:result.revision})
+    ranked = result.hits.map(hit => ({...hit,revision:result.revision}))
+    renderRanking()
     if (hits.length) await show(0)
     else showStatus($('items'),'No matches','Check the spelling or try a different search mode')
     if (ticket === sequence) {
@@ -297,6 +372,7 @@ async function search() {
 
 async function list(offset = 0) {
   const ticket = ++sequence
+  $('group').hidden = true
   if (!offset) {
     hits = []
     active = -1
@@ -458,6 +534,11 @@ function note(selected = null) {
   else name.focus()
 }
 
+$('group').onclick = () => {
+  grouped = !grouped
+  renderRanking()
+  show(0)
+}
 $('menu').onclick = () => toggleNav(!$('sidebar').classList.contains('open'))
 $('back').onclick = () => {
   $('app').classList.remove('preview')

@@ -39,7 +39,7 @@
       <form id="form" role="search">
         <label class="field"><span data-icon="search"></span><input id="query" type="search" placeholder="Search files, ideas or identifiers" aria-label="Search the collection" maxlength="4096" autocomplete="off" required></label>
         <select id="mode" aria-label="Search mode">
-          <option value="hybrid">Hybrid</option><option value="literal">Literal</option>
+          <option value="hybrid">Hybrid</option><option value="identifier">Identifier</option><option value="literal">Literal</option>
           <option value="semantic">Semantic</option><option value="lexical">Keywords</option><option value="exact">Exact vector</option>
         </select>
         <button class="primary" id="submit" type="submit">Search</button>
@@ -48,7 +48,8 @@
     </div>
     <div class="panes">
       <section id="results" aria-label="Results">
-        <div class="ribbon"><span id="total" aria-live="polite">Local index</span><span id="time"></span></div>
+        <div class="ribbon"><span id="total" aria-live="polite">Local index</span><span id="time"></span>
+          <button class="group" id="group" hidden aria-pressed="true" title="Show the best match in each file"><span data-icon="stack"></span>Group by file</button></div>
         <div id="items"></div>
       </section>
       <section id="preview" aria-label="Source preview">
@@ -56,6 +57,7 @@
           <button class="icon" id="back" data-icon="back" aria-label="Back to results"></button>
           <span id="sourceName">Source preview</span>
           <div id="actions" hidden>
+            <button class="icon" id="zoom" hidden title="Zoom page" aria-label="Zoom page" data-icon="zoom"></button>
             <button class="icon" id="edit" hidden title="Edit note" aria-label="Edit note" data-icon="edit"></button>
             <button class="icon" id="copy" title="Copy location" aria-label="Copy location" data-icon="copy"></button>
             <button class="icon" id="save" title="Save a copy of the original" aria-label="Save a copy" data-icon="save"></button>

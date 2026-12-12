@@ -69,6 +69,15 @@ jobs:
             grep -E 'Error|Failed|failed|Timeout' check.log | tail -5 | cut -c1-450 | sed -E 's/#[a-zA-Z0-9_-]{32,}/#redacted/g;s/^/::error::/'
             exit 1
           }
+      - name: Record the real sample
+        if: inputs.suite == 'workbench'
+        run: |
+          source .venv/bin/activate
+          python -m playwright install ffmpeg
+          python tools/record_demo.py 2> capture.log || {
+            grep -E 'Error|Failed|failed|Timeout' capture.log | tail -4 | cut -c1-450 | sed -E 's/#[a-zA-Z0-9_-]{32,}/#redacted/g;s/^/::error::/'
+            exit 1
+          }
       - name: Measure
         if: inputs.suite != 'workbench'
         env:
@@ -101,6 +110,7 @@ jobs:
             evidence/*.json
             evidence/*.jsonl.gz
             evidence/workbench-*.png
+            evidence/liveindex.webm
           if-no-files-found: warn
 
   # The benchmark processes never receive a repository write credential.
@@ -135,7 +145,7 @@ jobs:
           mkdir -p "$dest"
           for source in ../raw/*; do
             name=$(basename "$source")
-            [[ -f "$source" && ! -L "$source" && "$name" =~ ^[a-z0-9_-]+\.(json|jsonl\.gz|png)$ ]]
+            [[ -f "$source" && ! -L "$source" && "$name" =~ ^[a-z0-9_-]+\.(json|jsonl\.gz|png|webm)$ ]]
             cp -- "$source" "$dest/"
           done
           git add -- "$dest"
