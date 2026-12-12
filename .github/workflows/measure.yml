@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench, images]
+        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel]
         default: profile
 permissions:
   contents: read
@@ -86,7 +86,10 @@ jobs:
         run: |
           source .venv/bin/activate
           mkdir -p evidence
-          if [ "$SUITE" = images ]; then
+          if [ "$SUITE" = kernel ]; then
+            python -m benchmarks.scan_probe
+            python examples/leann_cache.py
+          elif [ "$SUITE" = images ]; then
             python -m pip install '.[documents]' reportlab
             python tools/check_visual.py 2> vision.log || {
               tail -8 vision.log | sed 's/^/::error::/'
