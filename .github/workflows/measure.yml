@@ -49,14 +49,18 @@ jobs:
           python3 -m venv .venv
           source .venv/bin/activate
           python -m pip install '.[documents]' pytest playwright==1.56.0
-          if ! command -v tesseract || ! command -v vim; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends tesseract-ocr vim
-          fi
+          python -m liveindex.ocr .work/ocr
+          export LIVEINDEX_OCR_DIR="$PWD/.work/ocr"
           if ! command -v google-chrome; then python -m playwright install chromium; fi
-          python -m pytest -q
+          python -m pytest -q >tests.log 2>&1 || {
+            tail -20 tests.log | sed 's/^/::error::/'
+            exit 1
+          }
           python examples/interrupt.py
-          vim -Nu NONE -i NONE -n -es -S tests/vim_smoke.vim
+          vim -Nu NONE -i NONE -n -es -S tests/vim_smoke.vim 2> vim.log || {
+            tail -10 vim.log | sed 's/^/::error::/'
+            exit 1
+          }
           python tools/check_ocr.py 2> check.log || {
             tail -15 check.log | sed 's/^/::error::/'
             exit 1
