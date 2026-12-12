@@ -140,13 +140,23 @@ def run(args):
             raise ValueError("The demo uses an isolated temporary database. Omit --db")
         with tempfile.NamedTemporaryFile(suffix=".db") as file:
             args.db = file.name
-            return _serve(open_index(args), args)
+            try:
+                return _serve(open_index(args), args)
+            finally:
+                Path(file.name + "-writer").unlink(missing_ok=True)
     index = open_index(args)
     if action == "serve":
         return _serve(index, args)
     if action in {"sync", "watch"}:
         while True:
-            result = sync(index, args.directory, batch_size=args.batch)
+            try:
+                result = sync(index, args.directory, batch_size=args.batch)
+            except (Conflict, OSError, sqlite3.OperationalError) as exc:
+                if action != "watch":
+                    raise
+                output({"retry": str(exc)})
+                sleep(max(0.25, args.interval))
+                continue
             output(result)
             if action != "watch":
                 return 2 if result["gaps"] else 0

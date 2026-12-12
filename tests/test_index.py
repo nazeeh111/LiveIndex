@@ -271,3 +271,81 @@ def test_upgrade_preserves_v1_and_rejects_wrong_model(tmp_path):
     migrated = Index(index.path)
     assert migrated.check(deep=True) == 1
     assert migrated.search("existing").hits[0].key == "first"
+
+
+def test_visible_encoder_failure_and_retry(tmp_path):
+    root = tmp_path / "collection"
+    root.mkdir()
+    file = root / "photo.txt"
+    file.write_text("before")
+    index = Index(tmp_path / "db")
+    sync(index, root)
+    file.write_text("after")
+    index.encoder.encode = lambda texts: np.full((len(texts), 384), np.nan)
+    with pytest.raises(ValueError):
+        sync(index, root)
+    reader = Index(index.path)
+    result = reader.search("before")
+    assert result.gaps == 1
+    assert result.hits[0].text == "before"
+    with pytest.raises(Conflict):
+        verified_bytes(reader, result.hits[0].chunk, result.revision)
+    assert not sync(reader, root)["gaps"]
+    assert reader.search("after").hits[0].text == "after"
+
+
+def test_version_guard_permissions_and_lock_timeout(tmp_path, monkeypatch):
+    monkeypatch.setattr(sqlite3, "sqlite_version_info", (3, 45, 1))
+    index = Index(tmp_path / "shared")
+    assert index.path.stat().st_mode & 0o077 == 0
+    index.put("a", "first")
+    reader = Index(index.path, timeout=0.02)
+    with index._write_gate():
+        assert reader.search("first").revision == 1
+        with pytest.raises(sqlite3.OperationalError, match="timeout"):
+            reader.delete("a")
+    assert reader.delete("a") == 2
+    reader.encoder.fingerprint = "swapped weights"
+    with pytest.raises(ValueError, match="identity"):
+        reader.search("first")
+
+
+def test_churn_frees_disk_and_keeps_active_reader(tmp_path):
+    index = Index(tmp_path / "large", cache_bytes=2**20)
+    index.apply([Source.text(str(i), f"passage_{i} " + ("payload " * 108)) for i in range(350)])
+    original = index.path.stat().st_size
+    with index._snapshot() as (reader, rev):
+        assert rev == 1
+        index.delete(*(str(i) for i in range(345)))
+        assert index.compact()["busy"]
+        assert reader.execute("SELECT count(*) FROM sources").fetchone()[0] == 350
+        assert index.status()["sources"] == 5
+    assert not index.compact()["busy"]
+    assert index.path.stat().st_size < original // 2
+    assert index.check(deep=True) == 2
+
+
+@pytest.mark.parametrize("bits", [4, 8])
+def test_reuse_never_moves_identity_or_stale_location(tmp_path, bits):
+    from liveindex import Part
+
+    def document(title, *lines):
+        return Source(
+            "places", tuple(Part(text, line=idx) for idx, text in enumerate(lines, 1)), title, 10
+        )
+
+    index = Index(tmp_path / "index", bits=bits)
+    index.apply([document("a", "clock drift", "tide table", "file transfer")])
+    hit = index.search("clock drift", mode="literal").hits[0]
+    index.apply([document("b", "tide table", "storm warning", "clock drift", "tide table")])
+    moved = index.search("clock drift", mode="literal").hits[0]
+    assert (moved.line, moved.source_revision, moved.digest) == (3, 2, "b")
+    assert moved.chunk != hit.chunk
+    assert index.status()["reused"] == 3
+    assert index.status()["encoded"]["write"] == 4
+    assert not index.search("transfer", mode="literal").hits
+    assert index.check(deep=True) == 2
+    index.delete("places")
+    index.apply([document("a", "clock drift", "tide table", "file transfer")])
+    assert index.status()["reused"] == 3
+    assert index.check(deep=True) == 4

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import sqlite3
 import tempfile
+import time
 from collections import defaultdict
 from contextlib import contextmanager
 from hashlib import sha256
@@ -82,10 +84,14 @@ class Storage:
         cache_bytes: int = 16 * 1024**2,
         policy: str = "adaptive",
         timeout: float = 5,
+        reuse_unchanged: bool = True,
     ):
         self.path = Path(path).absolute()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self._model_key = None
         self.timeout = timeout
+        self.reuse_unchanged = reuse_unchanged
+        self.reused = 0
         self.encoder = encoder if encoder is not None else Portable()
         self._available = Condition()
         self._busy = False
@@ -95,6 +101,13 @@ class Storage:
         if bits is not None:
             Codec(self.encoder.dimensions, bits)
         self._identity = None
+        # Preserve permissions on existing indexes. New source replicas are private.
+        try:
+            fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            os.close(fd)
         with self._connection() as db:
             app = db.execute("PRAGMA application_id").fetchone()[0]
             if app == 0:
@@ -138,9 +151,49 @@ class Storage:
                 db.commit()
             self._identity = db.execute("SELECT token FROM identity").fetchone()
             self._file = self.path.stat()
+            self._model_key = (name, dim)
+
+    @contextmanager
+    def _write_gate(self):
+        """Exclude overlapping explicit checkpoints and writers on older SQLite builds.
+
+        Use a separate, never-renamed inode. Locking a second handle to the database
+        itself would interfere with SQLite's POSIX record locks.
+        """
+        if sqlite3.sqlite_version_info >= (3, 51, 3) or sqlite3.sqlite_version_info in {
+            (3, 44, 6),
+            (3, 50, 7),
+        }:
+            yield
+            return
+        path = str(self.path.resolve()) + "-writer"
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            deadline = time.monotonic() + self.timeout
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError as exc:
+                    if time.monotonic() >= deadline:
+                        raise sqlite3.OperationalError("LiveIndex writer timeout") from exc
+                    time.sleep(0.005)
+            yield
+        finally:
+            os.close(fd)
+
+    @contextmanager
+    def _writer(self):
+        with self._write_gate(), self._connection() as db:
+            yield db
 
     @contextmanager
     def _connection(self):
+        if self._model_key is not None and self._model_key != (
+            self.encoder.fingerprint,
+            self.encoder.dimensions,
+        ):
+            raise ValueError("Encoder identity changed. Reopen the correct index")
         if self._identity is not None and not os.path.samestat(self._file, self.path.stat()):
             raise Conflict("Database replaced. Reopen the index")
         db = sqlite3.connect(self.path, timeout=self.timeout, isolation_level=None)
@@ -216,9 +269,45 @@ class Storage:
             else:
                 db.execute("DELETE FROM blocks WHERE slot=?", (slot,))
 
+    def _reusable(self, db, changed, replace):
+        """Copy codes only for identical encoder inputs in the same old source.
+
+        Never transfer a passage ID or a location. Those are freshly assigned
+        in the apply transaction, even when a paragraph merely moved.
+        """
+        if not self.reuse_unchanged or self.cache.policy == "retain":
+            return {}
+        reusable = {}
+        for source in changed:
+            if source.key not in replace or len(source.parts) < 2:
+                continue
+            wanted = {part.text for part in source.parts}
+            old = db.execute("SELECT id,body FROM chunks WHERE key=? ORDER BY id", (source.key,))
+            current_slot = None
+            for cid, body in old:
+                if body not in wanted:
+                    continue
+                wanted.remove(body)
+                slot = self._slot(cid)
+                if current_slot != slot:
+                    raw = db.execute("SELECT data FROM blocks WHERE slot=?", (slot,)).fetchone()
+                    if not raw:
+                        raise RuntimeError("Missing packed block. Run rebuild")
+                    block = np.frombuffer(raw[0], dtype=self.codec.dtype)
+                    current_slot = slot
+                i = int(np.searchsorted(block["id"], cid))
+                if i >= len(block) or block["id"][i] != cid:
+                    raise RuntimeError("Missing packed vector. Run rebuild")
+                reusable[(source.key, body)] = block[i].copy()
+        return reusable
+
     def apply(self, sources=(), *, delete=(), expected_revision=None, _scan=None) -> int:
         """Replace whole sources and remove keys in one commit. A no-op keeps the revision."""
-        updates = {s.key: s for s in sources}
+        updates = {}
+        for source in sources:
+            if source.key in updates:
+                raise ValueError("Repeated key in one update")
+            updates[source.key] = source
         removed_keys = set(delete)
         if removed_keys & updates.keys():
             raise ValueError("A source cannot be deleted and replaced in the same batch")
@@ -247,14 +336,30 @@ class Storage:
                 scan_changed = (prior[0] if prior else None) != issue
             if not changed and not replace and not scan_changed:
                 return start
+            reusable = self._reusable(db, changed, replace)
         parts = [(s.key, p) for s in changed for p in s.parts]
         packed, warm = [], []
+        reused = 0
         for group in groups(parts, 32):
-            vectors = self._encode([p.text for _, p in group], "write")
-            packed.append(self.codec.pack(vectors))
-            if self.cache.policy == "retain" and self.cache.capacity:
-                warm.append(vectors)
-        with self._connection() as db:
+            if not reusable:
+                vectors = self._encode([p.text for _, p in group], "write")
+                packed.append(self.codec.pack(vectors))
+                if self.cache.policy == "retain" and self.cache.capacity:
+                    warm.append(vectors)
+                continue
+            batch = np.empty(len(group), dtype=self.codec.dtype)
+            new = []
+            for i, (key, part) in enumerate(group):
+                prior = reusable.get((key, part.text))
+                if prior is None:
+                    new.append(i)
+                else:
+                    batch[i] = prior
+                    reused += 1
+            if new:
+                batch[new] = self.codec.pack(self._encode([group[i][1].text for i in new], "write"))
+            packed.append(batch)
+        with self._writer() as db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("SELECT revision FROM state").fetchone()[0]
             if expected_revision is not None and current != expected_revision:
@@ -310,6 +415,7 @@ class Storage:
             self._before_publish(db, "update")
             db.commit()
             self.cache.advance(rev, removed)
+            self.reused += reused
             for records, vectors in zip(packed, warm):
                 for cid, vec in zip(records["id"], vectors, strict=True):
                     self.cache.put(rev, int(cid), vec)
@@ -334,7 +440,7 @@ class Storage:
                     codes["id"] = [r[0] for r in rows]
                     stage.write(codes.tobytes())
             stage.seek(0)
-            with self._connection() as db:
+            with self._writer() as db:
                 db.execute("BEGIN IMMEDIATE")
                 if db.execute("SELECT revision FROM state").fetchone()[0] != revision:
                     raise Conflict("Edits superseded this rebuild")
@@ -349,7 +455,7 @@ class Storage:
 
     def compact(self):
         """Repack the current DB. Report a busy checkpoint instead of claiming reclamation."""
-        with self._connection() as db:
+        with self._writer() as db:
             db.execute("INSERT INTO words(words) VALUES('optimize')")
             db.execute("VACUUM")
             db.execute("PRAGMA busy_timeout=50")
@@ -390,6 +496,8 @@ class Storage:
                     "SELECT coalesce(sum(length(data)),0) FROM blocks"
                 ).fetchone()[0],
                 "bits": self.codec.bits,
+                "sqlite": sqlite3.sqlite_version,
+                "reused": self.reused,
                 "encoder": self.encoder.fingerprint,
                 "cache": self.cache.stats(),
                 "encoded": self._counts.copy(),
@@ -397,7 +505,7 @@ class Storage:
 
     def check(self, *, deep=False):
         """Validate the DB, FTS postings, and exact one-to-one mapping to live chunks."""
-        with self._connection() as db:
+        with self._writer() as db:
             db.execute("BEGIN IMMEDIATE")
             if (
                 db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]

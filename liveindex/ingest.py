@@ -211,14 +211,32 @@ def sync(index, directory, *, batch_size=64, limit=MAX_FILE):
     changed = skipped = 0
     db_name = str(index.path.resolve())
 
+    def publish(*, remove=(), issue):
+        try:
+            return index.apply(
+                pending, delete=remove, expected_revision=rev, _scan=(str(root), issue)
+            )
+        except (ValueError, RuntimeError, OSError) as exc:
+            if isinstance(exc, Conflict):
+                raise
+            # An encoder may reject a whole batch after parsing succeeded. Keep
+            # the last complete sources and make the failed attempt discoverable.
+            try:
+                index.apply(
+                    expected_revision=rev,
+                    _scan=(
+                        str(root),
+                        f"Scan failed ({type(exc).__name__}). Repair input or encoder and retry",
+                    ),
+                )
+            except Conflict:
+                pass
+            raise
+
     def flush():
         nonlocal rev
         if pending:
-            rev = index.apply(
-                pending,
-                expected_revision=rev,
-                _scan=(str(root), "Scan incomplete. Sync this root again"),
-            )
+            rev = publish(issue="Scan incomplete. Sync this root again")
             pending.clear()
 
     for parent, dirs, files in os.walk(root, onerror=errors.append):
@@ -260,12 +278,7 @@ def sync(index, directory, *, batch_size=64, limit=MAX_FILE):
                 flush()
                 pending.append(last)
     issue = f"Incomplete walk. Missing paths retained. First error: {errors[0]}" if errors else None
-    rev = index.apply(
-        pending,
-        delete=[] if errors else sorted(old),
-        expected_revision=rev,
-        _scan=(str(root), issue),
-    )
+    rev = publish(remove=[] if errors else sorted(old), issue=issue)
     with index._snapshot() as (db, current):
         if rev != current:
             raise Conflict("Index changed before the sync report. Read status again")
