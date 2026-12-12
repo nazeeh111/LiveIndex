@@ -1,0 +1,387 @@
+"""SQLite owns all persistent state. No search-side generation files to publish."""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import tempfile
+from collections import defaultdict
+from contextlib import contextmanager
+from hashlib import sha256
+from pathlib import Path
+from threading import Condition
+
+import numpy as np
+
+from .encoders import Encoder, Portable, normalized
+from .models import Conflict, Source
+from .vectors import Codec, VectorCache
+
+_FORMAT = 1
+_MAGIC = 0x4C495658
+_SCHEMA = [
+    """CREATE TABLE state (
+      singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+      revision INTEGER NOT NULL, generation INTEGER NOT NULL,
+      fingerprint TEXT NOT NULL, dimensions INTEGER NOT NULL, bits INTEGER NOT NULL)""",
+    """CREATE TABLE sources (
+      key TEXT PRIMARY KEY, root TEXT, digest TEXT NOT NULL, size INTEGER NOT NULL,
+      kind TEXT NOT NULL, issue TEXT, at INTEGER NOT NULL, signature BLOB NOT NULL)""",
+    "CREATE INDEX by_root ON sources(root)",
+    "CREATE INDEX gaps ON sources(key) WHERE issue IS NOT NULL",
+    """CREATE TABLE chunks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL REFERENCES sources(key)
+      ON DELETE CASCADE, line INTEGER NOT NULL, col INTEGER NOT NULL, page INTEGER,
+      box TEXT, body TEXT NOT NULL)""",
+    "CREATE INDEX by_source ON chunks(key)",
+    """CREATE VIRTUAL TABLE words USING fts5(body, content='chunks', content_rowid='id',
+          tokenize='unicode61 remove_diacritics 2')""",
+    """CREATE TRIGGER add_word AFTER INSERT ON chunks BEGIN
+      INSERT INTO words(rowid,body) VALUES(new.id,new.body); END""",
+    """CREATE TRIGGER remove_word AFTER DELETE ON chunks BEGIN
+      INSERT INTO words(words,rowid,body) VALUES('delete',old.id,old.body); END""",
+    "CREATE TABLE blocks (slot INTEGER PRIMARY KEY, data BLOB NOT NULL)",
+]
+
+
+def groups(values, n=512):
+    for start in range(0, len(values), n):
+        yield values[start : start + n]
+
+
+def slots(values):
+    return ",".join("?" for _ in values)
+
+
+def _signature(source):
+    value = (
+        source.root,
+        source.digest,
+        source.size,
+        source.kind,
+        source.issue,
+        [(p.line, p.column, p.page, p.box, p.text) for p in source.parts],
+    )
+    return sha256(json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()).digest()
+
+
+class Storage:
+    def __init__(
+        self,
+        path,
+        *,
+        encoder: Encoder | None = None,
+        bits: int | None = None,
+        cache_bytes: int = 16 * 1024**2,
+        policy: str = "adaptive",
+        timeout: float = 5,
+    ):
+        self.path = Path(path).absolute()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.timeout = timeout
+        self.encoder = encoder if encoder is not None else Portable()
+        self._available = Condition()
+        self._busy = False
+        self._foreground = 0
+        self._counts = {"query": 0, "rerank": 0, "write": 0, "maintenance": 0}
+        self.cache = VectorCache(self.encoder.dimensions, cache_bytes, policy)
+        if bits is not None:
+            Codec(self.encoder.dimensions, bits)
+        with self._connection() as db:
+            app = db.execute("PRAGMA application_id").fetchone()[0]
+            if app == 0:
+                if (
+                    db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+                    and db.execute("PRAGMA application_id").fetchone()[0] != _MAGIC
+                ):
+                    raise ValueError("Refusing to modify another SQLite database")
+                if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+                    raise RuntimeError("LiveIndex requires a local filesystem with WAL support")
+                db.execute("BEGIN IMMEDIATE")
+                if not db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
+                    codec = Codec(self.encoder.dimensions, bits or 8)
+                    for statement in _SCHEMA:
+                        db.execute(statement)
+                    db.execute(f"PRAGMA application_id={_MAGIC}")
+                    db.execute(f"PRAGMA user_version={_FORMAT}")
+                    db.execute(
+                        "INSERT INTO state VALUES(1,0,0,?,?,?)",
+                        (self.encoder.fingerprint, codec.dimensions, codec.bits),
+                    )
+                db.commit()
+            if (
+                db.execute("PRAGMA application_id").fetchone()[0] != _MAGIC
+                or db.execute("PRAGMA user_version").fetchone()[0] != _FORMAT
+            ):
+                raise ValueError("Unknown database or index format")
+            name, dim, stored_bits = db.execute(
+                "SELECT fingerprint,dimensions,bits FROM state"
+            ).fetchone()
+            if (name, dim) != (self.encoder.fingerprint, self.encoder.dimensions):
+                raise ValueError(f"Encoder mismatch. This index needs {name} ({dim} dimensions)")
+            if bits is not None and bits != stored_bits:
+                raise ValueError(f"Index uses {stored_bits}-bit codes")
+            self.codec = Codec(dim, stored_bits)
+
+    @contextmanager
+    def _connection(self):
+        db = sqlite3.connect(self.path, timeout=self.timeout, isolation_level=None)
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("PRAGMA cache_size=-4096")
+            yield db
+        finally:
+            db.close()  # Also rolls back every incomplete transaction.
+
+    @contextmanager
+    def _snapshot(self):
+        with self._connection() as db:
+            db.execute("BEGIN")
+            rev = db.execute("SELECT revision FROM state").fetchone()[0]
+            self.cache.advance(rev)
+            yield db, rev
+
+    @property
+    def revision(self):
+        with self._snapshot() as (_, rev):
+            return rev
+
+    def _encode(self, texts, cause):
+        # One inference at a time allows stateful CPU encoders. Yield between write batches.
+        foreground = cause in {"query", "rerank"}
+        with self._available:
+            self._foreground += foreground
+            try:
+                self._available.wait_for(
+                    lambda: not self._busy and (foreground or not self._foreground)
+                )
+                self._busy = True
+            finally:
+                self._foreground -= foreground
+        try:
+            return normalized(self.encoder, texts)
+        finally:
+            with self._available:
+                self._counts[cause] += len(texts)
+                self._busy = False
+                self._available.notify_all()
+
+    def _slot(self, cid):
+        return (cid - 1) // self.codec.block_size
+
+    def _patch(self, db, removed, batches):
+        edits = defaultdict(set)
+        for cid in removed:
+            edits[self._slot(cid)].add(cid)
+        additions = defaultdict(list)
+        for records in batches:
+            for record in records:
+                additions[self._slot(int(record["id"]))].append(record.tobytes())
+        for slot in sorted(edits.keys() | additions.keys()):
+            row = db.execute("SELECT data FROM blocks WHERE slot=?", (slot,)).fetchone()
+            data = row[0] if row else b""
+            if slot in edits:
+                old = np.frombuffer(data, dtype=self.codec.dtype)
+                keep = ~np.isin(old["id"], list(edits[slot]))
+                if len(old) - keep.sum() != len(edits[slot]):
+                    raise RuntimeError("Missing packed vector. Run rebuild")
+                data = old[keep].tobytes()
+            data += b"".join(additions[slot])
+            if data:
+                db.execute("INSERT OR REPLACE INTO blocks VALUES(?,?)", (slot, data))
+            else:
+                db.execute("DELETE FROM blocks WHERE slot=?", (slot,))
+
+    def apply(self, sources=(), *, delete=(), expected_revision=None) -> int:
+        """Replace whole sources and remove keys in one commit. A no-op keeps the revision."""
+        updates = {s.key: s for s in sources}
+        removed_keys = set(delete)
+        if removed_keys & updates.keys():
+            raise ValueError("A source cannot be deleted and replaced in the same batch")
+        keys = list(updates.keys() | removed_keys)
+        if any(not isinstance(k, str) or not k or "\0" in k for k in keys):
+            raise ValueError("Source keys must be nonempty strings without NULs")
+        signatures = {k: _signature(s) for k, s in updates.items()}
+        with self._snapshot() as (db, start):
+            if expected_revision is not None and expected_revision != start:
+                raise Conflict(f"Expected revision {expected_revision}, found {start}")
+            existing = {}
+            for group in groups(keys):
+                existing.update(
+                    db.execute(
+                        f"SELECT key,signature FROM sources WHERE key IN ({slots(group)})", group
+                    )
+                )
+            changed = [s for k, s in updates.items() if existing.get(k) != signatures[k]]
+            replace = (removed_keys | {s.key for s in changed}) & existing.keys()
+            if not changed and not replace:
+                return start
+        parts = [(s.key, p) for s in changed for p in s.parts]
+        packed, warm = [], []
+        for group in groups(parts, 32):
+            vectors = self._encode([p.text for _, p in group], "write")
+            packed.append(self.codec.pack(vectors))
+            if self.cache.policy == "retain" and self.cache.capacity:
+                warm.append(vectors)
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            current = db.execute("SELECT revision FROM state").fetchone()[0]
+            if expected_revision is not None and current != expected_revision:
+                raise Conflict(f"Expected revision {expected_revision}, found {current}")
+            # Another writer may have changed an apparent no-op during encoding.
+            if current != start:
+                for group in groups(keys):
+                    now = dict(
+                        db.execute(
+                            f"SELECT key,signature FROM sources WHERE key IN ({slots(group)})",
+                            group,
+                        )
+                    )
+                    if now != {k: existing[k] for k in group if k in existing}:
+                        raise Conflict("A source changed while encoding. Read it again")
+            rev = current + 1
+            removed = []
+            for group in groups(sorted(replace)):
+                removed.extend(
+                    r[0]
+                    for r in db.execute(
+                        f"SELECT id FROM chunks WHERE key IN ({slots(group)})", group
+                    )
+                )
+                db.execute(f"DELETE FROM sources WHERE key IN ({slots(group)})", group)
+            db.executemany(
+                "INSERT INTO sources VALUES(?,?,?,?,?,?,?,?)",
+                [
+                    (s.key, s.root, s.digest, s.size, s.kind, s.issue, rev, signatures[s.key])
+                    for s in changed
+                ],
+            )
+            for records, group in zip(packed, groups(parts, 32), strict=True):
+                for i, (key, p) in enumerate(group):
+                    records["id"][i] = db.execute(
+                        "INSERT INTO chunks(key,line,col,page,box,body) VALUES(?,?,?,?,?,?)",
+                        (
+                            key,
+                            p.line,
+                            p.column,
+                            p.page,
+                            json.dumps(p.box) if p.box else None,
+                            p.text,
+                        ),
+                    ).lastrowid
+            self._patch(db, removed, packed)
+            db.execute("UPDATE state SET revision=?", (rev,))
+            self._before_publish(db, "update")
+            db.commit()
+            self.cache.advance(rev, removed)
+            for records, vectors in zip(packed, warm):
+                for cid, vec in zip(records["id"], vectors, strict=True):
+                    self.cache.put(rev, int(cid), vec)
+            return rev
+
+    def _before_publish(self, db, operation):
+        """Instrumentation point inside an uncommitted transaction."""
+
+    def put(self, key: str, text: str, **kwargs):
+        return self.apply([Source.text(key, text)], **kwargs)
+
+    def delete(self, *keys: str, **kwargs):
+        return self.apply(delete=keys, **kwargs)
+
+    def rebuild(self):
+        """Stage codes in an unlinked file and atomically publish only for the same revision."""
+        with tempfile.TemporaryFile(dir=self.path.parent) as stage:
+            with self._snapshot() as (db, revision):
+                cur = db.execute("SELECT id,body FROM chunks ORDER BY id")
+                while rows := cur.fetchmany(32):
+                    codes = self.codec.pack(self._encode([r[1] for r in rows], "maintenance"))
+                    codes["id"] = [r[0] for r in rows]
+                    stage.write(codes.tobytes())
+            stage.seek(0)
+            with self._connection() as db:
+                db.execute("BEGIN IMMEDIATE")
+                if db.execute("SELECT revision FROM state").fetchone()[0] != revision:
+                    raise Conflict("Edits superseded this rebuild")
+                db.execute("DELETE FROM blocks")
+                while data := stage.read(1024 * self.codec.dtype.itemsize):
+                    self._patch(db, [], [np.frombuffer(data, dtype=self.codec.dtype)])
+                db.execute("INSERT INTO words(words) VALUES('rebuild')")
+                db.execute("UPDATE state SET generation=generation+1")
+                self._before_publish(db, "rebuild")
+                db.commit()
+            return revision
+
+    def compact(self):
+        """Repack the current DB. Report a busy checkpoint instead of claiming reclamation."""
+        with self._connection() as db:
+            db.execute("INSERT INTO words(words) VALUES('optimize')")
+            db.execute("VACUUM")
+            db.execute("PRAGMA busy_timeout=50")
+            busy, total, written = db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        return {"busy": bool(busy), "wal_frames": total, "checkpointed": written}
+
+    def status(self):
+        with self._snapshot() as (db, revision):
+            sources, size = db.execute(
+                "SELECT count(*),coalesce(sum(size),0) FROM sources"
+            ).fetchone()
+            gaps = [
+                {"key": k, "issue": i}
+                for k, i in db.execute(
+                    "SELECT key,issue FROM sources WHERE issue IS NOT NULL ORDER BY key"
+                )
+            ]
+            storage = {}
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    storage[suffix or "database"] = os.stat(str(self.path) + suffix).st_size
+                except FileNotFoundError:
+                    storage[suffix] = 0
+            return {
+                "revision": revision,
+                "generation": db.execute("SELECT generation FROM state").fetchone()[0],
+                "sources": sources,
+                "source_bytes": size,
+                "gaps": gaps,
+                "storage": storage,
+                "chunks": db.execute("SELECT count(*) FROM chunks").fetchone()[0],
+                "code_bytes": db.execute(
+                    "SELECT coalesce(sum(length(data)),0) FROM blocks"
+                ).fetchone()[0],
+                "bits": self.codec.bits,
+                "encoder": self.encoder.fingerprint,
+                "cache": self.cache.stats(),
+                "encoded": self._counts.copy(),
+            }
+
+    def check(self, *, deep=False):
+        """Validate the DB, FTS postings, and exact one-to-one mapping to live chunks."""
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if (
+                db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]
+                or db.execute("PRAGMA foreign_key_check").fetchone()
+            ):
+                raise RuntimeError("SQLite integrity check failed")
+            db.execute("INSERT INTO words(words, rank) VALUES('integrity-check', 1)")
+            cur = db.execute("SELECT id,body FROM chunks ORDER BY id")
+            for slot, data in db.execute("SELECT slot,data FROM blocks ORDER BY slot"):
+                codes = np.frombuffer(data, dtype=self.codec.dtype)
+                rows = cur.fetchmany(len(codes))
+                if (
+                    not rows
+                    or [r[0] for r in rows] != codes["id"].tolist()
+                    or any(self._slot(cid) != slot for cid, _ in rows)
+                ):
+                    raise RuntimeError(f"Vector map mismatch at block {slot}")
+                if deep:
+                    expected = self.codec.pack(self._encode([r[1] for r in rows], "maintenance"))
+                    if not np.array_equal(expected["code"], codes["code"]) or not np.allclose(
+                        expected["scale"], codes["scale"]
+                    ):
+                        raise RuntimeError(f"Embedding mismatch at block {slot}")
+            if cur.fetchone():
+                raise RuntimeError("Missing vectors")
+            return db.execute("SELECT revision FROM state").fetchone()[0]

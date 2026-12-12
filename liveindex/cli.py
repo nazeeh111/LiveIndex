@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+from pathlib import Path
+from time import sleep
+
+from .ingest import sync
+from .models import Conflict
+from .search import MODES, Index
+from .vectors import VectorCache
+
+
+def command():
+    parser = argparse.ArgumentParser(
+        prog="liveindex", description="Search a local file collection at one revision."
+    )
+    parser.add_argument("--db", default=".liveindex/index.db")
+    parser.add_argument("--encoder", choices=["portable", "apple"])
+    parser.add_argument("--bits", type=int, choices=[4, 8])
+    parser.add_argument("--policy", choices=VectorCache.POLICIES, default="adaptive")
+    parser.add_argument("--cache-mib", type=float, default=16)
+    commands = parser.add_subparsers(dest="action", required=True)
+    for name in ("sync", "watch"):
+        sub = commands.add_parser(
+            name, help="Reconcile a directory" + (" repeatedly" if name == "watch" else "")
+        )
+        sub.add_argument("directory", type=Path)
+        sub.add_argument("--batch", type=int, default=64)
+        if name == "watch":
+            sub.add_argument("--interval", type=float, default=5.0)
+    sub = commands.add_parser("put", help="Insert or replace an in-memory text source")
+    sub.add_argument("key")
+    sub.add_argument("text")
+    sub = commands.add_parser("delete", help="Forget keys without changing the original files")
+    sub.add_argument("keys", nargs="+")
+    sub = commands.add_parser("search", help="Search the current revision")
+    sub.add_argument("query")
+    sub.add_argument("-k", type=int, default=10)
+    sub.add_argument("--mode", choices=MODES, default="hybrid")
+    sub.add_argument("--refine", type=int)
+    sub.add_argument("--json", action="store_true")
+    for name in ("status", "check", "rebuild", "compact"):
+        sub = commands.add_parser(name)
+        if name == "check":
+            sub.add_argument("--deep", action="store_true")
+    return parser
+
+
+def open_index(args):
+    db = Path(args.db).absolute()
+    encoder = args.encoder
+    if encoder is None and db.is_file() and db.stat().st_size:
+        con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
+        try:
+            if con.execute("PRAGMA application_id").fetchone()[0] == 0x4C495658:
+                name = con.execute("SELECT fingerprint FROM state").fetchone()[0]
+                if name.startswith("apple-sentence-en/"):
+                    encoder = "apple"
+        finally:
+            con.close()
+    instance = None
+    if encoder == "apple":
+        from .apple import Apple
+
+        instance = Apple()
+    return Index(
+        db,
+        encoder=instance,
+        bits=args.bits,
+        policy=args.policy,
+        cache_bytes=int(args.cache_mib * 1024**2),
+    )
+
+
+def output(data):
+    print(json.dumps(data, ensure_ascii=False), flush=True)
+
+
+def run(args):
+    index = open_index(args)
+    action = args.action
+    if action in {"sync", "watch"}:
+        while True:
+            result = sync(index, args.directory, batch_size=args.batch)
+            output(result)
+            if action != "watch":
+                return 2 if result["gaps"] else 0
+            sleep(max(0.25, args.interval))
+    if action == "search":
+        res = index.search(args.query, mode=args.mode, k=args.k, refine=args.refine)
+        if args.json:
+            output(res.as_dict())
+        else:
+            print(
+                f"Revision {res.revision} · {len(res.hits)} hits · {res.gaps} gaps · {res.elapsed_ms:.2f} ms"
+            )
+            for hit in res.hits:
+                page = f" page {hit.page}" if hit.page else ""
+                preview = (
+                    hit.text[max(0, hit.start - 42) : hit.start + 120].strip().replace("\n", " ")
+                )
+                print(f"{hit.key}{page}:{hit.line}:{hit.column}  {preview}")
+    elif action == "put":
+        output({"revision": index.put(args.key, args.text)})
+    elif action == "delete":
+        output({"revision": index.delete(*args.keys)})
+    elif action == "check":
+        output({"verified_revision": index.check(deep=args.deep)})
+    elif action == "rebuild":
+        output({"rebuilt_revision": index.rebuild()})
+    else:
+        output(getattr(index, action)())
+    return 0
+
+
+def main():
+    try:
+        return run(command().parse_args())
+    except (ValueError, RuntimeError, OSError, sqlite3.Error, Conflict) as exc:
+        print(f"liveindex: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
