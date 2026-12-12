@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory]
+        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive]
         default: profile
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         seed: >-
-          ${{ fromJSON(inputs.suite == 'memory' && '["mixed","neural","scale"]' ||
+          ${{ fromJSON(inputs.suite == 'interactive' && '[811,1543,3907]' || inputs.suite == 'memory' && '["mixed","neural","scale"]' ||
           ((inputs.suite == 'mixed' || inputs.suite == 'neural') && '[731,1649,2729]' ||
           (inputs.suite == 'scale' && '[4831]' || '[7]'))) }}
     env:
@@ -106,7 +106,14 @@ jobs:
             if [ "$SUITE" = scale ]; then SEED=4831; fi
             mkdir -p evidence
           fi
-          if [ "$SUITE" = kernel ]; then
+          if [ "$SUITE" = interactive-dev ]; then
+            python -m benchmarks.interactive --dev
+          elif [ "$SUITE" = interactive ]; then
+            python -m benchmarks.interactive --seed "$SEED" 2> engine.log || {
+              tail -25 engine.log | sed 's/^/::error::/'
+              exit 1
+            }
+          elif [ "$SUITE" = kernel ]; then
             python -m benchmarks.scan_probe
             python examples/leann_cache.py
           elif [ "$SUITE" = images ]; then

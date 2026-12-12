@@ -193,12 +193,15 @@ class Session:
         second = self.query(epoch, index + 1, step["queries"][index + 1], intended=intended)
         self.events.extend([first.result(), second, job.result()])
 
+    def open_engine(self, model):
+        engine_type = Live if self.name in LIVE else Control
+        return engine_type(self.root, self.name, model, self.docs, self.n)
+
     def run(self, output):
         self.start = clock()
         self.meter.start()
         model = Counted(encoder(self.model_name))
-        engine_type = Live if self.name in LIVE else Control
-        self.engine = engine_type(self.root, self.name, model, self.docs, self.n)
+        self.engine = self.open_engine(model)
         opened = clock()
         assert self.engine.edit([(k, k) for k in range(self.n)], []) == 1
         built = clock()

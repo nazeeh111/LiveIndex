@@ -220,7 +220,7 @@ class Index(Storage):
         ):
             raise ValueError("Invalid search mode, k (1..1000) or refine (0..10000)")
         depth = max(2 * k, 24) if mode == "hybrid" else k
-        with self._snapshot() as (db, revision):
+        with self._searching_now(), self._snapshot() as (db, revision):
             gaps = db.execute(
                 "SELECT (SELECT count(*) FROM sources WHERE issue IS NOT NULL) + (SELECT count(*) FROM incomplete)"
             ).fetchone()[0]
@@ -245,9 +245,7 @@ class Index(Storage):
                         if refine is None
                         else max(depth, refine)
                     )
-                    packed = self.codec.rank(
-                        db.execute("SELECT data FROM blocks ORDER BY slot"), vector, limit
-                    )
+                    packed = self.codec.rank(self.scans.read(db, revision), vector, limit)
                     if refine is None and len(packed) > depth:
                         cutoff = (packed[depth - 1][1] + packed[depth][1]) / 2
                         revisit = [

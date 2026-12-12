@@ -93,11 +93,16 @@ def source(docs, key, rid):
 
 
 class Live:
-    def __init__(self, root, name, model, docs, n):
+    def __init__(self, root, name, model, docs, n, *, cache_bytes=None, **options):
         bits, policy, self.mode, self.refine = LIVE[name]
         budget = (n if policy == "retain" else max(1, n // 8)) * model.dimensions * 4
         self.index = Pinned(
-            root / "live.db", encoder=model, bits=bits, policy=policy, cache_bytes=budget
+            root / "live.db",
+            encoder=model,
+            bits=bits,
+            policy=policy,
+            cache_bytes=budget if cache_bytes is None else cache_bytes,
+            **options,
         )
         self.docs = docs
         self.maintenance = 0
@@ -146,6 +151,8 @@ class Live:
             "encoded": info["encoded"],
             "rebuilds": self.rebuilds,
             "code_bytes": info["code_bytes"],
+            "scan_cache": info["scan_cache"],
+            "read_grace_ms": info["read_grace_ms"],
         }
 
     def close(self):

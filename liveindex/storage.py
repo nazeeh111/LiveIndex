@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import math
 import os
 import sqlite3
 import tempfile
@@ -18,7 +19,7 @@ import numpy as np
 
 from .encoders import Encoder, Portable, normalized
 from .models import Conflict, Source
-from .vectors import Codec, VectorCache
+from .vectors import Codec, ScanCache, VectorCache
 
 _FORMAT = 2
 _MAGIC = 0x4C495658
@@ -86,6 +87,8 @@ class Storage:
         encoder: Encoder | None = None,
         bits: int | None = None,
         cache_bytes: int = 16 * 1024**2,
+        scan_cache_bytes: int = 0,
+        read_grace_ms: float = 0,
         policy: str = "adaptive",
         timeout: float = 5,
         reuse_unchanged: bool = True,
@@ -98,6 +101,13 @@ class Storage:
         self.reused = 0
         self.encoder = encoder if encoder is not None else Portable()
         self._available = Condition()
+        if not math.isfinite(read_grace_ms) or not 0 <= read_grace_ms <= 1000:
+            raise ValueError("Read grace must be 0..1000 milliseconds")
+        if type(scan_cache_bytes) is not int or scan_cache_bytes < 0:
+            raise ValueError("Scan cache budget must be a nonnegative integer")
+        self.read_grace_ms = read_grace_ms
+        self._searching = 0
+        self._background = self._burst = 0
         self._busy = False
         self._foreground = 0
         self._counts = {"query": 0, "rerank": 0, "write": 0, "maintenance": 0}
@@ -146,6 +156,7 @@ class Storage:
             if bits is not None and bits != stored_bits:
                 raise ValueError(f"Index uses {stored_bits}-bit codes")
             self.codec = Codec(dim, stored_bits)
+            self.scans = ScanCache(scan_cache_bytes, self.codec.block_size)
             if db.execute("PRAGMA user_version").fetchone()[0] == 1:
                 db.execute("BEGIN IMMEDIATE")
                 if db.execute("PRAGMA user_version").fetchone()[0] == 1:
@@ -218,9 +229,27 @@ class Storage:
     def _snapshot(self):
         with self._connection() as db:
             db.execute("BEGIN")
-            rev = db.execute("SELECT revision FROM state").fetchone()[0]
+            rev, generation = db.execute("SELECT revision,generation FROM state").fetchone()
             self.cache.advance(rev)
+            self.scans.advance((rev, generation))
             yield db, rev
+
+    @contextmanager
+    def _searching_now(self):
+        with self._available:
+            self._searching += 1
+        try:
+            yield
+        finally:
+            with self._available:
+                self._searching -= 1
+                self._available.notify_all()
+
+    def _yield_to_searches(self):
+        # At most one grace period per write or rebuild, outside the transaction.
+        if self.read_grace_ms:
+            with self._available:
+                self._available.wait_for(lambda: not self._searching, self.read_grace_ms / 1000)
 
     @property
     def revision(self):
@@ -232,13 +261,24 @@ class Storage:
         foreground = cause in {"query", "rerank"}
         with self._available:
             self._foreground += foreground
+            self._background += not foreground
             try:
+                # Under continuous queries reserve a turn for pending writes
+                # after eight foreground batches. No active encoding is preempted.
                 self._available.wait_for(
-                    lambda: not self._busy and (foreground or not self._foreground)
+                    lambda: (
+                        not self._busy
+                        and (
+                            not (self._foreground and self._background)
+                            or foreground == (self._burst < 8)
+                        )
+                    )
                 )
+                self._burst = self._burst + 1 if foreground and self._background else 0
                 self._busy = True
             finally:
                 self._foreground -= foreground
+                self._background -= not foreground
         try:
             return normalized(self.encoder, texts)
         finally:
@@ -342,6 +382,8 @@ class Storage:
                 return start
             reusable = self._reusable(db, changed, replace)
         parts = [(s.key, p) for s in changed for p in s.parts]
+        if parts:
+            self._yield_to_searches()
         packed, warm = [], []
         reused = 0
         for group in groups(parts, 32):
@@ -420,6 +462,7 @@ class Storage:
             self._before_publish(db, "update")
             db.commit()
             self.cache.advance(rev, removed)
+            self.scans.advance((rev, -1))
             self.reused += reused
             for records, vectors in zip(packed, warm):
                 for cid, vec in zip(records["id"], vectors, strict=True):
@@ -455,6 +498,7 @@ class Storage:
 
     def rebuild(self):
         """Stage codes in an unlinked file and atomically publish only for the same revision."""
+        self._yield_to_searches()
         with tempfile.TemporaryFile(dir=self.path.parent) as stage:
             with self._snapshot() as (db, revision):
                 cur = db.execute("SELECT id,body FROM chunks ORDER BY id")
@@ -472,8 +516,10 @@ class Storage:
                     self._patch(db, [], [np.frombuffer(data, dtype=self.codec.dtype)])
                 db.execute("INSERT INTO words(words) VALUES('rebuild')")
                 db.execute("UPDATE state SET generation=generation+1")
+                generation = db.execute("SELECT generation FROM state").fetchone()[0]
                 self._before_publish(db, "rebuild")
                 db.commit()
+                self.scans.advance((revision, generation))
             return revision
 
     def compact(self):
@@ -524,6 +570,8 @@ class Storage:
                 **self._visual_status(db),
                 "encoder": self.encoder.fingerprint,
                 "cache": self.cache.stats(),
+                "scan_cache": self.scans.stats(),
+                "read_grace_ms": self.read_grace_ms,
                 "encoded": self._counts.copy(),
             }
 

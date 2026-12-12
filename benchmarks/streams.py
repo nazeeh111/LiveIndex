@@ -43,7 +43,7 @@ def encoded(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def checkout():
+def cpython():
     root = Path(".work/cpython")
     if not root.exists():
         subprocess.run(
@@ -64,6 +64,11 @@ def checkout():
     ).strip()
     if revision != CPYTHON:
         raise ValueError("Unexpected CPython revision")
+    return root
+
+
+def checkout():
+    root = cpython()
     # Materialize only committed .py source files. Ignore untracked files.
     names = subprocess.check_output(
         ["git", "-C", str(root), "ls-tree", "-r", "--name-only", CPYTHON, "Lib"], text=True
@@ -155,7 +160,10 @@ def corpus(suite, seed):
 
 def make(suite, seed):
     size = SIZES[suite]
-    docs = corpus(suite, seed)
+    return schedule(suite, seed, size, corpus(suite, seed))
+
+
+def schedule(suite, seed, size, docs):
     rng = random.Random(seed + 7001)
     active = {i: i for i in range(size.initial)}
     next_key = size.initial

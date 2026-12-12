@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sqlite3
 import sys
 import tempfile
@@ -15,6 +16,13 @@ from .search import MODES, Index
 from .vectors import VectorCache
 
 
+def mib(value):
+    amount = float(value)
+    if not math.isfinite(amount) or not 0 <= amount <= 2**43:
+        raise argparse.ArgumentTypeError("Expected a nonnegative finite MiB budget")
+    return int(amount * 1024**2)
+
+
 def command():
     parser = argparse.ArgumentParser(
         prog="liveindex", description="Search a local file collection at one revision."
@@ -26,7 +34,18 @@ def command():
     parser.add_argument("--model", type=Path, help="Offline MiniLM assets directory")
     parser.add_argument("--bits", type=int, choices=[4, 8])
     parser.add_argument("--policy", choices=VectorCache.POLICIES, default="adaptive")
-    parser.add_argument("--cache-mib", type=float, default=16)
+    parser.add_argument(
+        "--cache-mib", type=mib, default=16 * 1024**2, help="Full vector cache in MiB (default 16)"
+    )
+    parser.add_argument(
+        "--scan-cache-mib", type=mib, default=0, help="Packed scan cache in MiB (default 0)"
+    )
+    parser.add_argument(
+        "--read-grace-ms",
+        type=float,
+        default=0,
+        help="Maximum head start for active searches before background encoding (0..1000 ms)",
+    )
     commands = parser.add_subparsers(dest="action", required=True)
     for name in ("serve", "demo"):
         sub = commands.add_parser(
@@ -117,7 +136,9 @@ def open_index(args):
         encoder=instance,
         bits=args.bits,
         policy=args.policy,
-        cache_bytes=int(args.cache_mib * 1024**2),
+        cache_bytes=args.cache_mib,
+        scan_cache_bytes=args.scan_cache_mib,
+        read_grace_ms=args.read_grace_ms,
     )
 
 
