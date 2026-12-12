@@ -9,13 +9,13 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive]
+        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple]
         default: profile
 permissions:
   contents: read
 jobs:
   measure:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.suite == 'apple' && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 330
     strategy:
       fail-fast: false
@@ -28,21 +28,48 @@ jobs:
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
       TOKENIZERS_PARALLELISM: "false"
       PYTHONHASHSEED: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check out the replay 1 engine for the memory supplement
-        if: inputs.suite == 'memory'
+      - name: Check out the replay 1 engine for the supplemental runs
+        if: inputs.suite == 'memory' || inputs.suite == 'apple'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ba754654ab4288fa4c4e1ad64e16ef02da419528
           path: .work/frozen
           persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: inputs.suite == 'apple'
+        with:
+          python-version: '3.12'
+      - name: Probe native OCR and replay with Apple's on-device sentence model
+        if: inputs.suite == 'apple'
+        run: |
+          set -euo pipefail
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install . numpy==2.3.5 psutil==7.2.2
+          python examples/interrupt.py
+          python tools/check_apple.py 2> native.log || {
+            tail -12 native.log | sed 's/^/::error::/'
+            exit 1
+          }
+          if python -c 'import json,sys;sys.exit(json.load(open("evidence/apple.json"))["encoder"] is None)'; then
+            cd .work/frozen
+            export GITHUB_SHA="$(git rev-parse HEAD)"
+            python -m benchmarks.replay --suite neural --model apple --seed 731 \
+              --engines live8 live4 live-recompute live-lru live-retain live-rerank live-packed live-hybrid \
+              --output "$GITHUB_WORKSPACE/evidence" 2> engine.log || {
+              tail -20 engine.log | sed 's/^/::error::/'
+              exit 1
+            }
+          fi
       - name: Install and check engines
-        if: inputs.suite != 'workbench'
+        if: inputs.suite != 'workbench' && inputs.suite != 'apple'
         run: |
           python3 -m venv .venv
           source .venv/bin/activate
@@ -89,7 +116,7 @@ jobs:
             exit 1
           }
       - name: Measure
-        if: inputs.suite != 'workbench'
+        if: inputs.suite != 'workbench' && inputs.suite != 'apple'
         env:
           SUITE: ${{ inputs.suite }}
           SEED: ${{ matrix.seed }}
