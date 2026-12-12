@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from playwright.sync_api import TimeoutError as BrowserTimeout
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 OUTPUT = Path("evidence")
 
@@ -26,7 +26,7 @@ def check(url):
     report = {"sha": os.getenv("GITHUB_SHA"), "pages": []}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, executable_path=shutil.which("google-chrome"))
-        for width, height in [(1440, 900), (768, 1024), (390, 844)]:
+        for iteration, (width, height) in enumerate([(1440, 900), (768, 1024), (390, 844)]):
             context = browser.new_context(
                 viewport={"width": width, "height": height}, device_scale_factor=1
             )
@@ -55,9 +55,8 @@ def check(url):
             )
             page.goto(url)
             try:
-                page.wait_for_function(
-                    "document.querySelector('.page img')?.naturalWidth > 10", timeout=8000
-                )
+                page.locator(".page img").wait_for(state="attached", timeout=8000)
+                page.locator(".page img").evaluate("img => img.decode()")
             except BrowserTimeout as exc:
                 raise AssertionError(
                     (width, errors, page.locator("body").inner_text()[:430])
@@ -84,9 +83,7 @@ def check(url):
             page.locator("#mode").select_option("literal")
             page.locator("#query").fill("DRIFT_LIMIT")
             page.get_by_role("button", name="Search", exact=True).last.click()
-            page.wait_for_function(
-                "document.querySelector('#items .rowTitle strong')?.textContent==='clock.py'"
-            )
+            expect(page.locator("#items .rowTitle strong").first).to_have_text("clock.py")
             page.locator("#items button").first.click()
             page.locator(".line.focus mark").wait_for()
             assert page.locator(".line.focus mark").inner_text() == "DRIFT_LIMIT"
@@ -96,7 +93,7 @@ def check(url):
             page.locator("dialog input").fill("shelf")
             page.locator("dialog textarea").fill("<b>unique_query</b>")
             page.get_by_role("button", name="Save note").click()
-            page.wait_for_function("document.querySelector('#sourceName').textContent==='shelf'")
+            expect(page.locator("#sourceName")).to_have_text("shelf")
             page.locator(".line.focus").filter(has_text="unique_query").wait_for()
             assert (
                 page.locator(".line.focus").get_by_text("<b>unique_query</b>", exact=True).count()
@@ -105,7 +102,7 @@ def check(url):
             page.locator("#edit").click()
             page.get_by_role("button", name="Delete note").click()
             page.get_by_role("button", name="Confirm deletion").click()
-            page.wait_for_function("document.querySelector('#version').textContent==='Revision 3'")
+            expect(page.locator("#version")).to_have_text(f"Revision {3 + 2 * iteration}")
             if width <= 940:
                 page.locator("#menu").click()
             page.locator('[data-view="search"]').click()
