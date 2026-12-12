@@ -1,0 +1,8 @@
+Export checklist for NP-04
+
+1. Compare the logger time with the harbor reference.
+2. If the absolute offset exceeds eight seconds, flag the affected readings.
+3. Retain uncorrected records in a separate folder.
+4. Record the clock drift and correction with the export.
+
+Never apply the gauge offset to observations from another station.

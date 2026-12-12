@@ -1,0 +1,121 @@
+"""Exercise the installed CLI, real loopback API and UI. Output only the fictional sample."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+from playwright.sync_api import sync_playwright
+
+OUTPUT = Path("evidence")
+
+
+def check(url):
+    fields = urlsplit(url)
+    endpoint = f"http://{fields.netloc}/api/status"
+    with urlopen(
+        Request(endpoint, headers={"Authorization": "Bearer " + fields.fragment}), timeout=8
+    ) as r:
+        assert json.load(r)["demo"]
+    report = {"sha": os.getenv("GITHUB_SHA"), "pages": []}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, executable_path=shutil.which("google-chrome"))
+        for width, height in [(1440, 900), (768, 1024), (390, 844)]:
+            context = browser.new_context(
+                viewport={"width": width, "height": height}, device_scale_factor=1
+            )
+            page = context.new_page()
+            errors = []
+            external = []
+            page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
+            page.on(
+                "request",
+                lambda r, external=external: (
+                    external.append(r.url)
+                    if urlsplit(r.url).scheme in ("http", "https")
+                    and urlsplit(r.url).hostname != "127.0.0.1"
+                    else None
+                ),
+            )
+            page.goto(url)
+            page.wait_for_function("document.querySelector('.page img')?.naturalWidth > 10")
+            page.evaluate("document.fonts.ready")
+            assert page.evaluate("document.fonts.check('14px \"IBM Plex Sans\"')")
+            assert page.locator("#items button").count() > 2
+            page.screenshot(path=str(OUTPUT / f"workbench-{width}.png"))
+            if width == 390:
+                page.locator("#items button").first.click()
+                page.locator(".region").wait_for()
+                page.screenshot(path=str(OUTPUT / "workbench-scan.png"))
+            region = page.locator(".region").bounding_box()
+            image = page.locator(".page img").bounding_box()
+            assert (
+                region
+                and image
+                and abs((region["y"] - image["y"]) / image["height"] - 0.129) < 0.015
+            )
+            assert "Page 2" in page.locator("#location").inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if width == 390:
+                page.locator("#back").click()
+            page.locator("#mode").select_option("literal")
+            page.locator("#query").fill("DRIFT_LIMIT")
+            page.get_by_role("button", name="Search", exact=True).last.click()
+            page.wait_for_function(
+                "document.querySelector('#items .rowTitle strong')?.textContent==='clock.py'"
+            )
+            page.locator("#items button").first.click()
+            page.locator(".line.focus mark").wait_for()
+            assert page.locator(".line.focus mark").inner_text() == "DRIFT_LIMIT"
+            if width == 1440:
+                page.screenshot(path=str(OUTPUT / "workbench-code.png"))
+            page.locator("#add").click()
+            page.locator("dialog input").fill("shelf")
+            page.locator("dialog textarea").fill("<b>unique_query</b>")
+            page.get_by_role("button", name="Save note").click()
+            page.wait_for_function("document.querySelector('#sourceName').textContent==='shelf'")
+            assert (
+                page.locator(".line.focus").get_by_text("<b>unique_query</b>", exact=True).count()
+                == 1
+            )
+            page.locator("#edit").click()
+            page.get_by_role("button", name="Delete note").click()
+            page.get_by_role("button", name="Confirm deletion").click()
+            page.wait_for_function("document.querySelector('#version').textContent==='Revision 3'")
+            if width <= 940:
+                page.locator("#menu").click()
+            page.locator('[data-view="search"]').click()
+            page.locator("#query").fill("unique_query")
+            page.locator("#query").press("Enter")
+            page.get_by_text("No matches", exact=True).wait_for()
+            assert not errors, errors
+            assert not external, "Unexpected network request"
+            report["pages"].append(
+                {
+                    "width": width,
+                    "height": height,
+                    "verified": ["scan", "code", "note", "delete", "offline"],
+                }
+            )
+            context.close()
+        report["chromium"] = browser.version
+        browser.close()
+    return report
+
+
+if __name__ == "__main__":
+    OUTPUT.mkdir(exist_ok=True)
+    with subprocess.Popen(["liveindex", "demo"], stdout=subprocess.PIPE, text=True) as process:
+        try:
+            local_url = process.stdout.readline().strip()
+            assert local_url.startswith("http://127.0.0.1:")
+            verification = check(local_url)
+            (OUTPUT / "workbench.json").write_text(json.dumps(verification, indent=2) + "\n")
+        finally:
+            process.terminate()
+            process.wait(timeout=10)

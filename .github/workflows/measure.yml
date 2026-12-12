@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale]
+        options: [profile, smoke, mixed, neural, scale, workbench]
         default: profile
 permissions:
   contents: read
@@ -32,6 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install and check engines
+        if: inputs.suite != 'workbench'
         run: |
           python3 -m venv .venv
           source .venv/bin/activate
@@ -40,7 +41,32 @@ jobs:
           python -m pip install .
           python -m pytest -q
           python examples/interrupt.py
+      - name: Check the offline workbench, scanned pages and Vim
+        if: inputs.suite == 'workbench'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python -m pip install '.[documents]' pytest playwright==1.56.0
+          if ! command -v tesseract || ! command -v vim; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends tesseract-ocr vim
+          fi
+          if ! command -v google-chrome; then python -m playwright install chromium; fi
+          python -m pytest -q
+          python examples/interrupt.py
+          vim -Nu NONE -i NONE -n -es -S tests/vim_smoke.vim
+          python tools/check_ocr.py 2> check.log || {
+            tail -15 check.log | sed 's/^/::error::/'
+            exit 1
+          }
+          python tools/browser_check.py 2> check.log || {
+            tail -25 check.log | sed -E 's/#[a-zA-Z0-9_-]{32,}/#redacted/g;s/^/::error::/'
+            exit 1
+          }
       - name: Measure
+        if: inputs.suite != 'workbench'
         env:
           SUITE: ${{ inputs.suite }}
           SEED: ${{ matrix.seed }}
@@ -70,6 +96,7 @@ jobs:
           path: |
             evidence/*.json
             evidence/*.jsonl.gz
+            evidence/workbench-*.png
           if-no-files-found: warn
 
   # The benchmark processes never receive a repository write credential.
@@ -104,7 +131,7 @@ jobs:
           mkdir -p "$dest"
           for source in ../raw/*; do
             name=$(basename "$source")
-            [[ -f "$source" && ! -L "$source" && "$name" =~ ^[a-z0-9_-]+\.(json|jsonl\.gz)$ ]]
+            [[ -f "$source" && ! -L "$source" && "$name" =~ ^[a-z0-9_-]+\.(json|jsonl\.gz|png)$ ]]
             cp -- "$source" "$dest/"
           done
           git add -- "$dest"

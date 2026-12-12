@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LiveIndex · Local search</title>
+<link rel="icon" href="/static/mark.svg">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="icon menu" id="menu" aria-label="Toggle navigation" aria-expanded="false" data-icon="menu"></button>
+    <div class="brand"><img src="/static/mark.svg" alt="" width="27" height="27">LiveIndex</div>
+    <div class="scope"><span data-icon="folder"></span><span id="scope">Local collection</span></div>
+    <div class="tools">
+      <span id="version">Connecting…</span>
+      <button class="icon" id="refresh" title="Refresh this view" aria-label="Refresh view" data-icon="refresh"></button>
+      <button class="plain" id="add" hidden><span data-icon="plus"></span>New note</button>
+    </div>
+  </header>
+  <aside id="sidebar" aria-label="Workspace">
+    <nav aria-label="Library">
+      <button data-view="search" aria-current="page"><span data-icon="search"></span>Search<kbd>/</kbd></button>
+      <button data-view="sources"><span data-icon="stack"></span>Sources<span id="sourceCount" class="count"></span></button>
+      <button data-view="gaps"><span data-icon="alert"></span>Ingestion gaps<span id="gapCount" class="count"></span></button>
+    </nav>
+    <section id="recent" hidden><h2>Recent searches</h2><div></div></section>
+    <div class="sideBottom">
+      <section class="usage"><h2>Embedding cache</h2><div class="meter"><i></i></div><span id="cache">Loading…</span></section>
+      <button id="detail"><span data-icon="sliders"></span>Index details</button>
+      <button id="shortcuts"><span data-icon="keyboard"></span>Keyboard shortcuts</button>
+    </div>
+  </aside>
+  <main>
+    <div class="top">
+      <div class="title"><h1 id="heading">Search</h1><span id="hint"></span></div>
+      <form id="form" role="search">
+        <label class="field"><span data-icon="search"></span><input id="query" type="search" placeholder="Search files, ideas or identifiers" aria-label="Search the collection" maxlength="4096" autocomplete="off" required></label>
+        <select id="mode" aria-label="Search mode">
+          <option value="hybrid">Hybrid</option><option value="literal">Literal</option>
+          <option value="semantic">Semantic</option><option value="lexical">Keywords</option><option value="exact">Exact vector</option>
+        </select>
+        <button class="primary" id="submit" type="submit">Search</button>
+      </form>
+      <div id="message" role="alert" hidden></div>
+    </div>
+    <div class="panes">
+      <section id="results" aria-label="Results">
+        <div class="ribbon"><span id="total" aria-live="polite">Local index</span><span id="time"></span></div>
+        <div id="items"></div>
+      </section>
+      <section id="preview" aria-label="Source preview">
+        <div class="ribbon">
+          <button class="icon" id="back" data-icon="back" aria-label="Back to results"></button>
+          <span id="sourceName">Source preview</span>
+          <div id="actions" hidden>
+            <button class="icon" id="edit" hidden title="Edit note" aria-label="Edit note" data-icon="edit"></button>
+            <button class="icon" id="copy" title="Copy location" aria-label="Copy location" data-icon="copy"></button>
+            <button class="icon" id="save" title="Save a copy of the original" aria-label="Save a copy" data-icon="save"></button>
+          </div>
+        </div>
+        <div id="location" hidden></div>
+        <div id="viewer"></div>
+        <div id="foot" hidden></div>
+      </section>
+    </div>
+  </main>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="dialogHead"><h2 id="modalTitle"></h2><button class="icon" id="close" data-icon="close" aria-label="Close"></button></div>
+  <div id="modalBody"></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body>
+</html>

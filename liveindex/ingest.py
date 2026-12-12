@@ -6,11 +6,11 @@ import json
 import os
 import stat
 import subprocess
-import sys
 from hashlib import sha256
 from pathlib import Path
 
-from .models import Conflict, Part, Source, split
+from .media import extract_visual
+from .models import Conflict, Source, split
 
 TEXT = frozenset(
     [
@@ -136,34 +136,6 @@ def verified_bytes(index, chunk: int, revision: int, *, limit=MAX_FILE):
         return key, kind, raw
 
 
-def _run(command, raw):
-    result = subprocess.run(command, input=raw, capture_output=True, check=True, timeout=90)
-    return result.stdout.decode("utf-8")
-
-
-def _extract(raw, suffix):
-    pdf = suffix == "pdf"
-    if sys.platform == "darwin":
-        from .apple import recognize
-
-        result = recognize(raw, pdf)
-        parts = []
-        for fragment in result["fragments"]:
-            text, page = fragment["text"], fragment["page"]
-            if box := fragment.get("box"):
-                parts.append(Part(text, page=page, box=tuple(box)))
-            else:
-                parts.extend(split(text, page=page))
-        return parts, result["issues"]
-    if pdf:
-        text = _run(["pdftotext", "-layout", "-", "-"], raw)
-        pages = text.removesuffix("\f").split("\f")
-        parts = [part for i, page in enumerate(pages, 1) for part in split(page, page=i)]
-        return parts, ["PDF text layer only. Image content was not read"]
-    text = _run(["tesseract", "stdin", "stdout"], raw)
-    return list(split(text, page=1)), []
-
-
 def extract(path: Path, raw: bytes, root: str):
     suffix = path.suffix.lower().lstrip(".")
     digest = sha256(raw).hexdigest()
@@ -171,7 +143,7 @@ def extract(path: Path, raw: bytes, root: str):
     issues = []
     try:
         if kind in {"pdf", "image"}:
-            parts, issues = _extract(raw, suffix)
+            parts, issues = extract_visual(raw, suffix)
         else:
             text = raw.decode("utf-8-sig")
             if "\x00" in text:

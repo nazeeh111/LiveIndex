@@ -4,6 +4,7 @@ import argparse
 import json
 import sqlite3
 import sys
+import tempfile
 from pathlib import Path
 from time import sleep
 
@@ -17,13 +18,30 @@ def command():
     parser = argparse.ArgumentParser(
         prog="liveindex", description="Search a local file collection at one revision."
     )
-    parser.add_argument("--db", default=".liveindex/index.db")
+    parser.add_argument("--db", help="Database file (default .liveindex/index.db)")
     parser.add_argument("--encoder", choices=["portable", "apple", "minilm"])
     parser.add_argument("--model", type=Path, help="Offline MiniLM assets directory")
     parser.add_argument("--bits", type=int, choices=[4, 8])
     parser.add_argument("--policy", choices=VectorCache.POLICIES, default="adaptive")
     parser.add_argument("--cache-mib", type=float, default=16)
     commands = parser.add_subparsers(dest="action", required=True)
+    for name in ("serve", "demo"):
+        sub = commands.add_parser(
+            name,
+            help="Start the local workbench"
+            if name == "serve"
+            else "Try the offline fieldbook sample",
+        )
+        sub.add_argument("--port", type=int, default=0)
+        if name == "serve":
+            sub.add_argument(
+                "--write", action="store_true", help="Enable local note changes and maintenance"
+            )
+            sub.add_argument(
+                "--collection",
+                type=Path,
+                help="Allow rescanning this directory when --write is set",
+            )
     for name in ("sync", "watch"):
         sub = commands.add_parser(
             name, help="Reconcile a directory" + (" repeatedly" if name == "watch" else "")
@@ -55,7 +73,7 @@ def command():
 
 
 def open_index(args):
-    db = Path(args.db).absolute()
+    db = Path(args.db or ".liveindex/index.db").absolute()
     encoder = args.encoder
     if encoder is None and db.is_file() and db.stat().st_size:
         con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
@@ -92,9 +110,40 @@ def output(data):
     print(json.dumps(data, ensure_ascii=False), flush=True)
 
 
+def _serve(index, args):
+    from .demo import scan
+    from .server import Server
+
+    sample = args.action == "demo"
+    if sample:
+        scan(index)
+    if not 0 <= args.port <= 65535:
+        raise ValueError("Invalid port")
+    with Server(
+        index,
+        port=args.port,
+        writable=sample or args.write,
+        collection=getattr(args, "collection", None),
+        sample=sample,
+    ) as server:
+        print(server.url, flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            return 0
+
+
 def run(args):
-    index = open_index(args)
     action = args.action
+    if action == "demo":
+        if args.db:
+            raise ValueError("The demo uses an isolated temporary database. Omit --db")
+        with tempfile.NamedTemporaryFile(suffix=".db") as file:
+            args.db = file.name
+            return _serve(open_index(args), args)
+    index = open_index(args)
+    if action == "serve":
+        return _serve(index, args)
     if action in {"sync", "watch"}:
         while True:
             result = sync(index, args.directory, batch_size=args.batch)
