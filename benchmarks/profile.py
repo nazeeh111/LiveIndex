@@ -48,7 +48,8 @@ def paragraphs(split):
 
 def environment():
     return {
-        "sha": os.environ.get("GITHUB_SHA"),
+        "sha": os.environ.get("GITHUB_SHA")
+        or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "run": os.environ.get("GITHUB_RUN_ID"),
         "python": sys.version.split()[0],
         "platform": platform.system(),

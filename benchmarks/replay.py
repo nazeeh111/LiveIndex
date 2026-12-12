@@ -10,6 +10,7 @@ import os
 import random
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -311,15 +312,19 @@ def score(trace, oracle_rows, events):
 
 def launch(suite, seed, model, names, output, *, source=None):
     label = f"{suite}-{model}-{seed}"
-    base = Path(".work/replays") / label
-    base.mkdir(parents=True, exist_ok=True)
+    work = Path(".work/replays")
+    work.mkdir(parents=True, exist_ok=True)
+    base = Path(tempfile.mkdtemp(prefix=label + "-", dir=work))
     output.mkdir(parents=True, exist_ok=True)
     trace = json.loads(Path(source).read_text()) if source else make(suite, seed)
     assert trace["suite"] == suite and trace["seed"] == seed
     assert trace["sha256"] == sha(encoded({k: v for k, v in trace.items() if k != "sha256"}))
     path = base / "stream.json"
     path.write_text(encoded(trace))
-    dump(output / f"{label}-manifest.jsonl.gz", [manifest(trace)])
+    manifest_path = output / f"{label}-manifest.jsonl.gz"
+    if manifest_path.exists():
+        raise FileExistsError(f"Choose a new --output directory. Already measured {label}")
+    dump(manifest_path, [manifest(trace)])
     systems = names.copy()
     random.Random(seed).shuffle(systems)
     order = ["oracle", *systems]
@@ -328,6 +333,8 @@ def launch(suite, seed, model, names, output, *, source=None):
         root = base / name
         root.mkdir(exist_ok=False)
         out = output / f"{label}-{name}.jsonl.gz"
+        if out.exists():
+            raise FileExistsError(f"Choose a new --output directory. Already measured {out}")
         proc = subprocess.run(
             [
                 sys.executable,

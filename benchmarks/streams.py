@@ -133,7 +133,7 @@ def corpus(suite, seed):
     code = list(unique(blocks() if suite == "scale" else symbols(suite == "smoke")))
     rng.shuffle(natural)
     rng.shuffle(code)
-    n = 12000 if suite == "scale" else count * 3 // 4
+    n = 10000 if suite == "scale" else count * 3 // 4
     if len(natural) < n or len(code) < count - n:
         raise ValueError(
             f"Insufficient distinct records. Found {len(natural)} passages and {len(code)} code records"

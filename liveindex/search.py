@@ -14,6 +14,16 @@ from .storage import Storage, groups, slots
 MODES = ("hybrid", "semantic", "lexical", "literal", "exact")
 
 
+def literal_boost(text, query):
+    """RRF bonus shared with the hybrid control. Prefer the defining declaration."""
+    if query not in text:
+        return 0.0
+    pattern = (
+        r"(?m)^\s*(?:async\s+)?(?:def|fn|function|class|struct|func)\s+" + re.escape(query) + r"\b"
+    )
+    return 0.1 if re.search(pattern, text) else 0.05
+
+
 def _lexical(db, query, limit):
     # Query text is data, never FTS syntax. Unicode61 splits underscores too.
     tokens = list(dict.fromkeys(re.findall(r"[^\W_]+", query, re.UNICODE)))[:32]
@@ -232,15 +242,7 @@ class Index(Storage):
                                 fused[cid] += 1.0 / (40 + rank)
                         rows.update(_rows(db, fused.keys() - rows.keys()))
                         for cid in fused:
-                            if query in rows[cid][-2]:
-                                fused[cid] += 0.05
-                                if re.search(
-                                    r"(?m)^\s*(?:async\s+)?(?:def|fn|function|class|struct|func)\s+"
-                                    + re.escape(query)
-                                    + r"\b",
-                                    rows[cid][-2],
-                                ):
-                                    fused[cid] += 0.05
+                            fused[cid] += literal_boost(rows[cid][-2], query)
                         scores = sorted(fused.items(), key=lambda x: (-x[1], x[0]))
             rows.update(_rows(db, [cid for cid, _ in scores[:k] if cid not in rows]))
             hits = tuple(_hit(cid, rows[cid], score, query) for cid, score in scores[:k])

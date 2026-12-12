@@ -1,0 +1,28 @@
+{
+  "protocol": "LiveIndex replay 1",
+  "k": 10,
+  "candidate": "live8",
+  "reference": "live-rerank",
+  "extension": "leann-cache",
+  "extension_control": "leann-compact",
+  "hybrid_candidate": "live-hybrid",
+  "hybrid_control": "hybrid",
+  "suites": {
+    "mixed": {"model": "portable", "seeds": [731, 1649, 2729], "initial": 1600, "rounds": 12, "churn": 24, "per_round": 16, "hot_period": 3, "maintain_period": 3},
+    "neural": {"model": "minilm", "seeds": [731, 1649, 2729], "initial": 512, "rounds": 8, "churn": 12, "per_round": 8, "hot_period": 2, "maintain_period": 4},
+    "scale": {"model": "portable", "seeds": [4831], "initial": 100000, "rounds": 5, "churn": 500, "per_round": 20, "hot_period": 1, "maintain_period": 3}
+  },
+  "confirmatory": ["mixed", "neural"],
+  "controls": ["leann-stored", "leann-compact", "leann-pruned", "leann-cache", "faiss-sq8", "hnswlib", "hybrid", "delta"],
+  "live": ["live8", "live4", "live-recompute", "live-lru", "live-retain", "live-rerank", "live-packed", "live-hybrid"],
+  "thresholds": {
+    "stale_or_missing": 0,
+    "recall_loss": 0,
+    "target_hit_loss": 0,
+    "p95_ratio_max": 0.80,
+    "per_seed_p95_ratio_max": 1.0,
+    "p99_ratio_max": 1.10,
+    "visibility_p95_ratio_max": 1.10,
+    "extension_vectors_ratio_max": 0.80
+  }
+}

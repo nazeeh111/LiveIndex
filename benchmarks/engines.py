@@ -14,7 +14,7 @@ import numpy as np
 from liveindex import Index, Part, Portable, Source
 from liveindex.encoders import normalized
 from liveindex.leann import BoundedEmbeddings, Graph
-from liveindex.search import _lexical
+from liveindex.search import _lexical, literal_boost
 
 K = 10
 LIVE = {
@@ -397,9 +397,11 @@ class Control:
                 for rank, (key, _) in enumerate(_lexical(self.db, text, 24), 1):
                     fused[key] += 1 / (40 + rank)
                 for key in fused:
-                    if text in self.docs[self.current[key]]["text"]:
-                        fused[key] += 0.05
-                ids = [self.current[k] for k, _ in fused.most_common(K)]
+                    fused[key] += literal_boost(self.docs[self.current[key]]["text"], text)
+                ids = [
+                    self.current[k]
+                    for k in sorted(fused, key=lambda k: (-fused[k], self.current[k]))[:K]
+                ]
             hits = []
             for rid in ids:
                 row = self.db.execute(

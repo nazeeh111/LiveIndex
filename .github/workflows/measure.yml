@@ -9,14 +9,18 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke]
+        options: [profile, smoke, mixed, neural, scale]
         default: profile
 permissions:
   contents: read
 jobs:
   measure:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON((inputs.suite == 'mixed' || inputs.suite == 'neural') && '[731,1649,2729]' || (inputs.suite == 'scale' && '[4831]' || '[7]')) }}
     env:
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
@@ -39,6 +43,7 @@ jobs:
       - name: Measure
         env:
           SUITE: ${{ inputs.suite }}
+          SEED: ${{ matrix.seed }}
         run: |
           source .venv/bin/activate
           mkdir -p evidence
@@ -47,7 +52,13 @@ jobs:
             python -m benchmarks.models
             python -m benchmarks.calibrate
           else
-            python -m benchmarks.replay --suite smoke 2> engine.log || {
+            model=portable
+            if [ "$SUITE" = neural ]; then
+              python -m benchmarks.models
+              mv evidence/models.json "evidence/models-$SEED.json"
+              model=minilm
+            fi
+            python -m benchmarks.replay --suite "$SUITE" --seed "$SEED" --model "$model" 2> engine.log || {
               tail -25 engine.log | sed 's/^/::error::/'
               exit 1
             }
@@ -55,7 +66,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: raw
+          name: raw-${{ matrix.seed }}
           path: |
             evidence/*.json
             evidence/*.jsonl.gz
@@ -73,7 +84,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: raw
+          pattern: raw-*
+          merge-multiple: true
           path: raw
       - name: Append run to the measurements branch
         env:
