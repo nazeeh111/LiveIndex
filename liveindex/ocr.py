@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .minilm import _digest
+from ._assets import _digest
 
 CORE = "acffef2b66eb44a31df297e11d905f4b39001068"
 LANGUAGE = "87416418657359cb625c412a48b6e1d6d41c29bd"

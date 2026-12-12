@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from time import sleep
 
+from . import __version__
 from .ingest import detach, sync
 from .models import Conflict
 from .search import MODES, Index
@@ -18,7 +19,9 @@ def command():
     parser = argparse.ArgumentParser(
         prog="liveindex", description="Search a local file collection at one revision."
     )
+    parser.add_argument("--version", action="version", version=f"LiveIndex {__version__}")
     parser.add_argument("--db", help="Database file (default .liveindex/index.db)")
+    parser.add_argument("--vision", type=Path, help="Opt-in local CLIP model directory")
     parser.add_argument("--encoder", choices=["portable", "apple", "minilm"])
     parser.add_argument("--model", type=Path, help="Offline MiniLM assets directory")
     parser.add_argument("--bits", type=int, choices=[4, 8])
@@ -48,6 +51,9 @@ def command():
         )
         sub.add_argument("directory", type=Path)
         sub.add_argument("--batch", type=int, default=64)
+        sub.add_argument(
+            "--force", action="store_true", help="Repeat extraction on unchanged files"
+        )
         if name == "watch":
             sub.add_argument("--interval", type=float, default=5.0)
     sub = commands.add_parser(
@@ -62,7 +68,7 @@ def command():
     sub = commands.add_parser("search", help="Search the current revision")
     sub.add_argument("query")
     sub.add_argument("-k", type=int, default=10)
-    sub.add_argument("--mode", choices=MODES, default="hybrid")
+    sub.add_argument("--mode", choices=(*MODES, "visual"), default="hybrid")
     sub.add_argument("--refine", type=int)
     sub.add_argument("--json", action="store_true")
     for name in ("status", "check", "rebuild", "compact"):
@@ -97,8 +103,17 @@ def open_index(args):
         if not args.model:
             raise ValueError("Specify --model PATH for the local MiniLM encoder")
         instance = MiniLM(args.model)
-    return Index(
+    options = {}
+    cls = Index
+    if args.vision:
+        from .clip import Clip
+        from .visual import VisualIndex
+
+        cls = VisualIndex
+        options["vision"] = Clip(args.vision)
+    return cls(
         db,
+        **options,
         encoder=instance,
         bits=args.bits,
         policy=args.policy,
@@ -136,8 +151,10 @@ def _serve(index, args):
 def run(args):
     action = args.action
     if action == "demo":
-        if args.db:
-            raise ValueError("The demo uses an isolated temporary database. Omit --db")
+        if args.db or args.vision:
+            raise ValueError(
+                "The demo uses an isolated text and OCR database. Omit --db and --vision"
+            )
         with tempfile.NamedTemporaryFile(suffix=".db") as file:
             args.db = file.name
             try:
@@ -150,7 +167,7 @@ def run(args):
     if action in {"sync", "watch"}:
         while True:
             try:
-                result = sync(index, args.directory, batch_size=args.batch)
+                result = sync(index, args.directory, batch_size=args.batch, force=args.force)
             except (Conflict, OSError, sqlite3.OperationalError) as exc:
                 if action != "watch":
                     raise

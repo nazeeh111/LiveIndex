@@ -57,6 +57,17 @@ def split(text: str, *, page: int | None = None, limit: int = 1050) -> tuple[Par
 
 
 @dataclass(frozen=True, slots=True)
+class Region:
+    """An encoded view of a specific page of a specific source."""
+
+    model: str
+    digest: str
+    page: int
+    box: Box | None
+    vector: bytes
+
+
+@dataclass(frozen=True, slots=True)
 class Source:
     key: str
     parts: tuple[Part, ...]
@@ -65,6 +76,7 @@ class Source:
     kind: str = "text"
     issue: str | None = None
     root: str | None = None
+    regions: tuple[Region, ...] = ()
 
     @classmethod
     def text(cls, key: str, body: str, **kwargs) -> Source:

@@ -52,6 +52,10 @@ def sources(index, params):
             )
             for row in cursor
         ]
+        if hasattr(index, "first_region"):
+            for item in records:
+                if item["chunk"] is None:
+                    item["chunk"] = index.first_region(db, item["key"])
         return {
             "revision": revision,
             "items": records[:limit],
@@ -61,15 +65,11 @@ def sources(index, params):
 
 def source(index, params, page_image=False, original=False):
     revision = _param(params, "revision")
-    chunk = _param(params, "chunk")
+    chunk = _integer(int(params.get("chunk", ["0"])[0]), low=-(2**63 - 1))
     with index._snapshot() as (db, current):
         if current != revision:
             raise Conflict("Search result is out of date. Refresh to see this revision")
-        row = db.execute(
-            """SELECT key,root,kind,digest,at,page,box,line,col,body
-                        FROM chunks JOIN sources USING(key) WHERE id=?""",
-            (chunk,),
-        ).fetchone()
+        row = index._locate(db, chunk)
         if row is None:
             raise LookupError("Source no longer indexed")
         key, root, kind, digest, at, page, box, line, col, text = row

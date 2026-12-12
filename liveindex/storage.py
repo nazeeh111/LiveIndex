@@ -71,7 +71,11 @@ def _signature(source):
         source.issue,
         [(p.line, p.column, p.page, p.box, p.text) for p in source.parts],
     )
-    return sha256(json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()).digest()
+    digest = sha256(json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode())
+    for region in source.regions:
+        digest.update(json.dumps((region.page, region.box, region.model)).encode())
+        digest.update(region.vector)
+    return digest.digest()
 
 
 class Storage:
@@ -410,6 +414,7 @@ class Storage:
                     db.execute("DELETE FROM incomplete WHERE root=?", (root,))
                 else:
                     db.execute("INSERT OR REPLACE INTO incomplete VALUES(?,?)", (root, issue))
+            self._save_regions(db, changed)
             self._patch(db, removed, packed)
             db.execute("UPDATE state SET revision=?", (rev,))
             self._before_publish(db, "update")
@@ -420,6 +425,24 @@ class Storage:
                 for cid, vec in zip(records["id"], vectors, strict=True):
                     self.cache.put(rev, int(cid), vec)
             return rev
+
+    def _save_regions(self, db, changed):
+        if any(source.regions for source in changed):
+            raise ValueError("Visual regions require a matching visual index")
+
+    @staticmethod
+    def _locate(db, chunk):
+        return db.execute(
+            """SELECT key,root,kind,digest,at,page,box,line,col,body
+          FROM chunks JOIN sources USING(key) WHERE id=?""",
+            (chunk,),
+        ).fetchone()
+
+    def _visual_status(self, db):
+        return {}
+
+    def _check_regions(self, db):
+        """An optional visual index validates its own region table."""
 
     def _before_publish(self, db, operation):
         """Instrumentation point inside an uncommitted transaction."""
@@ -498,6 +521,7 @@ class Storage:
                 "bits": self.codec.bits,
                 "sqlite": sqlite3.sqlite_version,
                 "reused": self.reused,
+                **self._visual_status(db),
                 "encoder": self.encoder.fingerprint,
                 "cache": self.cache.stats(),
                 "encoded": self._counts.copy(),
@@ -512,6 +536,7 @@ class Storage:
                 or db.execute("PRAGMA foreign_key_check").fetchone()
             ):
                 raise RuntimeError("SQLite integrity check failed")
+            self._check_regions(db)
             db.execute("INSERT INTO words(words, rank) VALUES('integrity-check', 1)")
             cur = db.execute("SELECT id,body FROM chunks ORDER BY id")
             for slot, data in db.execute("SELECT slot,data FROM blocks ORDER BY slot"):

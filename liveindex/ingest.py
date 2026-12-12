@@ -124,12 +124,10 @@ def verified_bytes(index, chunk: int, revision: int, *, limit=MAX_FILE):
     with index._snapshot() as (db, current):
         if current != revision:
             raise Conflict("Results are from a different revision. Search again")
-        row = db.execute(
-            "SELECT key,root,digest,kind FROM chunks JOIN sources USING(key) WHERE id=?", (chunk,)
-        ).fetchone()
+        row = index._locate(db, chunk)
         if not row or not row[1]:
             raise ValueError("No file for this result")
-        key, root, digest, kind = row
+        key, root, kind, digest = row[:4]
         raw = _safe_read(Path(key), Path(root), limit)
         if sha256(raw).hexdigest() != digest:
             raise Conflict("Source changed on disk. Sync and search again")
@@ -179,7 +177,7 @@ def extract(path: Path, raw: bytes, root: str):
     return Source(str(path), tuple(parts), digest, len(raw), kind, "; ".join(issues) or None, root)
 
 
-def sync(index, directory, *, batch_size=64, limit=MAX_FILE):
+def sync(index, directory, *, batch_size=64, limit=MAX_FILE, force=False):
     """Reconcile one directory in bounded commits. An incomplete walk never implies deletion."""
     root = Path(directory).resolve()
     if batch_size < 1 or limit < 1:
@@ -266,9 +264,11 @@ def sync(index, directory, *, batch_size=64, limit=MAX_FILE):
             previous = old.pop(key, None)
             try:
                 raw = _safe_read(path, root, limit)
-                if previous == (sha256(raw).hexdigest(), None):
+                if not force and previous == (sha256(raw).hexdigest(), None):
                     continue
                 source = extract(path, raw, str(root))
+                if source.kind in ("pdf", "image") and hasattr(index, "attach_regions"):
+                    source = index.attach_regions(source, raw)
             except (OSError, ValueError) as exc:
                 source = Source(key, (), "", 0, "unreadable", str(exc), str(root))
             pending.append(source)

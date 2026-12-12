@@ -108,6 +108,9 @@ async function readStatus() {
   $('sourceCount').textContent = info.sources.toLocaleString('en')
   $('hint').textContent = plural(info.chunks, 'passage') + ' in ' + plural(info.sources, 'source')
   $('add').hidden = !info.writable
+  if (info.vision && !$('mode').querySelector('[value="visual"]')) {
+    $('mode').add(new Option('Visual','visual'))
+  }
   const c = info.cache
   document.querySelector('.meter i').style.width = 100 * c.payload_bytes / Math.max(1, c.budget_bytes) + '%'
   $('cache').textContent = human(c.payload_bytes) + ' of ' + human(c.budget_bytes)
@@ -150,7 +153,7 @@ function snippet(hit) {
   p.append(text(from,start))
   if (end > start) p.append(tag('mark',text(start,end)))
   const rest = chars.slice(end, end+150).join('')
-  const stop = rest.search(/[.?!](?:\s|$)|\n/)
+  const stop = rest.search(/[.?!](?:\s|$)/)
   p.append(stop > 14 ? rest.slice(0,stop+1) : rest.replace(/\s+/g,' '))
   return p
 }
@@ -270,7 +273,7 @@ async function show(n, open = false, match = 0) {
     const spot = data.page ? locationText(data) : 'Line '+(hit.line || data.line)+' · Column '+(hit.column || data.column)
     const context = hit.root ? data.key.slice(hit.root.length+1).split('/').slice(0,-1).join('/') : ''
     const media = data.kind === 'pdf' || data.kind === 'image'
-    const kind = data.file ? ({code:'Source code', text:'Text document', notebook:'Notebook'}[data.kind] || (data.box ? 'Scanned text' : 'Document')) : 'Local note'
+    const kind = data.chunk<0 ? 'Visual match' : data.file ? ({code:'Source code', text:'Text document', notebook:'Notebook'}[data.kind] || (data.box ? 'Scanned text' : 'Document')) : 'Local note'
     const sourceLabel = tag('span',context || kind)
     sourceLabel.title = data.key
     $('location').replaceChildren(sourceLabel)
