@@ -32,6 +32,7 @@ SIZES = {
     "mixed": Size(1600, 12, 24, 16, 3, 3),
     "neural": Size(512, 8, 12, 8, 2, 4),
     "scale": Size(100000, 5, 500, 20, 1, 3),
+    "questions": Size(512, 8, 12, 8, 2, 4),
 }
 
 
@@ -130,15 +131,36 @@ def unique(records):
             yield row
 
 
+def questions():
+    """One human prompt per paragraph from a separate, unused training slice."""
+    train = paragraphs("train")
+    rest = [*train[:4000], *train[5000:], *paragraphs("dev")]
+    seen = {sha(p["context"]) for p in rest}
+    prompts = {sha(q["question"]) for p in rest for q in p["qas"]}
+    for i, paragraph in enumerate(train[4000:5000], 4000):
+        text = paragraph["context"]
+        if 100 <= len(text) <= 1000 and paragraph["qas"]:
+            question = paragraph["qas"][0]
+            prompt = question["question"]
+            if sha(text) not in seen and sha(prompt) not in prompts:
+                seen.add(sha(text))
+                prompts.add(sha(prompt))
+                yield ("question", text, prompt, f"SQuAD/train/{i}/{question['id']}", 1)
+
+
 def corpus(suite, seed):
     size = SIZES[suite]
     count = size.initial + 2 * size.churn * size.rounds
     rng = random.Random(seed)
-    natural = list(unique(passages(suite)))
-    code = list(unique(blocks() if suite == "scale" else symbols(suite == "smoke")))
+    if suite == "questions":
+        natural, code = list(questions()), []
+        n = count
+    else:
+        natural = list(unique(passages(suite)))
+        code = list(unique(blocks() if suite == "scale" else symbols(suite == "smoke")))
+        n = 10000 if suite == "scale" else count * 3 // 4
     rng.shuffle(natural)
     rng.shuffle(code)
-    n = 10000 if suite == "scale" else count * 3 // 4
     if len(natural) < n or len(code) < count - n:
         raise ValueError(
             f"Insufficient distinct records. Found {len(natural)} passages and {len(code)} code records"

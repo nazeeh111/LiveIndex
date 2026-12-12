@@ -8,7 +8,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from .replay import load
-from .report import ENGINES, RULES, validate
+from .report import RULES, validate
 from .streams import make, manifest
 
 BASE = "ba754654ab4288fa4c4e1ad64e16ef02da419528"
@@ -26,7 +26,7 @@ def rows(root, *, reconstruct=False):
         if corpus:
             assert manifest(corpus) == trace
         environment = machine = None
-        for name in ENGINES:
+        for name in RULES["live"] + RULES["controls"]:
             trial = load(root / f"{prefix}-{name}.jsonl.gz")
             validate(trace, ref, trial, name, corpus=corpus)
             result = trial[-1]

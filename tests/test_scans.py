@@ -96,3 +96,23 @@ def test_canceled_population_and_grace_bounds(tmp_path):
         assert pool.submit(index.put, "other", "updated").result(10) == 2
     assert index.search("other").revision == 2
     assert index.scans.stats()["complete"]
+
+
+def test_default_and_explicit_payload_budgets(tmp_path):
+    from liveindex.cli import command, open_index
+
+    mib = 1024**2
+    db = str(tmp_path / "index")
+    for options, full, packed, grace in [
+        ([], 4, 4, 40),
+        (["--cache-mib", "0"], 0, 0, 40),
+        (["--cache-mib", "1.5", "--read-grace-ms", "0"], 1.5, 0, 0),
+        (["--cache-mib", "8", "--scan-cache-mib", "24"], 8, 24, 40),
+    ]:
+        config = command().parse_args(["--db", db, *options, "status"])
+        status = open_index(config).status()
+        assert status["cache"]["budget_bytes"] == full * mib
+        assert status["scan_cache"]["budget_bytes"] == packed * mib
+        assert status["read_grace_ms"] == grace
+    assert Index(db).scans.budget == Index(db).cache.budget == 4 * mib
+    assert not Index(db, cache_bytes=0).scans.budget

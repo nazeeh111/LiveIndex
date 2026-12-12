@@ -35,16 +35,19 @@ def command():
     parser.add_argument("--bits", type=int, choices=[4, 8])
     parser.add_argument("--policy", choices=VectorCache.POLICIES, default="adaptive")
     parser.add_argument(
-        "--cache-mib", type=mib, default=16 * 1024**2, help="Full vector cache in MiB (default 16)"
+        "--cache-mib", type=mib, default=None, help="Full vector cache in MiB (default 4)"
     )
     parser.add_argument(
-        "--scan-cache-mib", type=mib, default=0, help="Packed scan cache in MiB (default 0)"
+        "--scan-cache-mib",
+        type=mib,
+        default=None,
+        help="Packed scan MiB (default 4, or 0 with explicit --cache-mib)",
     )
     parser.add_argument(
         "--read-grace-ms",
         type=float,
-        default=0,
-        help="Maximum head start for active searches before background encoding (0..1000 ms)",
+        default=40,
+        help="Maximum head start for active searches before background encoding (0..1000 ms, default 40)",
     )
     commands = parser.add_subparsers(dest="action", required=True)
     for name in ("serve", "demo"):

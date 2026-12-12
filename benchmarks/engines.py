@@ -93,17 +93,24 @@ def source(docs, key, rid):
 
 
 class Live:
-    def __init__(self, root, name, model, docs, n, *, cache_bytes=None, **options):
+    def __init__(
+        self, root, name, model, docs, n, *, cache_bytes=None, release_defaults=False, **options
+    ):
         bits, policy, self.mode, self.refine = LIVE[name]
         budget = (n if policy == "retain" else max(1, n // 8)) * model.dimensions * 4
-        self.index = Pinned(
-            root / "live.db",
-            encoder=model,
-            bits=bits,
-            policy=policy,
-            cache_bytes=budget if cache_bytes is None else cache_bytes,
-            **options,
-        )
+        if release_defaults:
+            assert name in ("live8", "live-hybrid") and cache_bytes is None and not options
+            self.index = Pinned(root / "live.db", encoder=model)
+        else:
+            options.setdefault("read_grace_ms", 0)  # Replay 1 used no grace period.
+            self.index = Pinned(
+                root / "live.db",
+                encoder=model,
+                bits=bits,
+                policy=policy,
+                cache_bytes=budget if cache_bytes is None else cache_bytes,
+                **options,
+            )
         self.docs = docs
         self.maintenance = 0
         self.rebuilds = 0

@@ -16,7 +16,6 @@ from .streams import make, manifest
 
 ROOT = Path(__file__).resolve().parent
 RULES = json.loads((ROOT / "frozen.json").read_text())
-ENGINES = RULES["live"] + RULES["controls"]
 K = RULES["k"]
 
 
@@ -229,6 +228,13 @@ def summary(trials):
         "write_bytes": total("write_bytes"),
         "logical_read": total("logical_read"),
         "logical_write": total("logical_write"),
+        "scan_cache_steady": max(
+            r["stats"].get("scan_cache", {}).get("payload_bytes", 0) for r in runs
+        ),
+        "scan_cache_hits": sum(r["stats"].get("scan_cache", {}).get("hits", 0) for r in runs),
+        "scan_cache_bytes_reused": sum(
+            r["stats"].get("scan_cache", {}).get("reused_bytes", 0) for r in runs
+        ),
         "cache_hits": sum(c.get("hits", 0) for c in caches),
         "cache_misses": sum(c.get("misses", 0) for c in caches),
         "evictions": sum(c.get("evictions", 0) for c in caches),
@@ -287,7 +293,13 @@ def compare(a, b, per_seed, *, extension=False):
     return decision
 
 
-def evaluate(paths, output, *, reconstruct=False, partial=False):
+def evaluate(paths, output, *, reconstruct=False, partial=False, questions=False):
+    design = RULES
+    if questions:
+        supplement = json.loads((ROOT / "questions.json").read_text())
+        design = RULES | supplement
+        assert design["thresholds"] == RULES["thresholds"]
+    engines = design["live"] + design["controls"]
     manifests = sorted(f for folder in paths for f in Path(folder).rglob("*-manifest.jsonl.gz"))
     if not manifests:
         raise ValueError("No replay manifests")
@@ -302,7 +314,7 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
             continue
         prefix = path.name.removesuffix("-manifest.jsonl.gz")
         suite = trace["suite"]
-        rules = RULES["suites"][suite]
+        rules = design["suites"][suite]
         seed = trace["seed"]
         assert seed in rules["seeds"]
         assert {k: v for k, v in rules.items() if k not in ("model", "seeds")} == trace["size"]
@@ -311,9 +323,9 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
         if corpus is not None:
             assert manifest(corpus) == trace
         machine = None
-        for system in ENGINES:
+        for system in engines:
             raw = path.with_name(f"{prefix}-{system}.jsonl.gz")
-            if not raw.exists() and (partial or system in RULES["controls"]):
+            if not raw.exists() and (partial or system in design["controls"]):
                 continue
             trial = load(raw)
             validate(trace, ref, trial, system, corpus=corpus)
@@ -338,6 +350,11 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
                     }
                 )
             assert machine == last["host"]
+            if system.startswith("release-"):
+                assert last["stats"]["cache"]["budget_bytes"] == 4 * 1024**2
+                assert last["stats"]["scan_cache"]["budget_bytes"] == 4 * 1024**2
+                assert last["stats"]["read_grace_ms"] == 40
+                assert all(r["kind"] == "question" for r in trial if r["type"] == "query")
             key = (name, seed, system)
             if key in seen:
                 raise ValueError(f"Duplicate run {key}")
@@ -356,8 +373,8 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
             )
     results = {}
     for name, systems in aggregates.items():
-        required = RULES["live"] if name.startswith("mac-") else ENGINES
-        expected = [731] if name.startswith("mac-") else RULES["suites"][name]["seeds"]
+        required = design["live"] if name.startswith("mac-") else engines
+        expected = [731] if name.startswith("mac-") else design["suites"][name]["seeds"]
         complete = all(
             system in systems and sorted(systems[system]) == expected for system in required
         )
@@ -365,9 +382,15 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
             raise ValueError(f"Missing seeds or systems in {name}")
         scores = {k: summary(list(v.values())) for k, v in systems.items()}
         comparisons = {}
-        if complete and name in RULES["confirmatory"]:
-            pairs = [("live8", k) for k in ENGINES if k != "live8"]
-            pairs.extend([("leann-cache", "leann-compact"), ("live-hybrid", "hybrid")])
+        if complete and name in design["confirmatory"]:
+            candidate = design["candidate"]
+            pairs = [(candidate, k) for k in engines if k != candidate]
+            pairs.extend(
+                [
+                    (design["extension"], design["extension_control"]),
+                    (design["hybrid_candidate"], design["hybrid_control"]),
+                ]
+            )
             for a, b in pairs:
                 by_seed = [(summary([systems[a][s]]), summary([systems[b][s]])) for s in expected]
                 registered = (a, b) == (RULES["extension"], RULES["extension_control"])
@@ -375,7 +398,7 @@ def evaluate(paths, output, *, reconstruct=False, partial=False):
                     scores[a], scores[b], by_seed, extension=registered
                 )
         results[name] = {"complete": complete, "scores": scores, "gates": comparisons}
-    if not partial and not set(RULES["suites"]) <= results.keys():
+    if not partial and not set(design["suites"]) <= results.keys():
         raise ValueError("Incomplete evaluation. Use --partial for descriptive diagnostics")
     output.mkdir(parents=True, exist_ok=True)
     for filename, records in [
@@ -409,8 +432,17 @@ def main():
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--reconstruct", action="store_true")
     ap.add_argument("--partial", action="store_true")
+    ap.add_argument(
+        "--questions", action="store_true", help="Score only the release question study"
+    )
     args = ap.parse_args()
-    results = evaluate(args.paths, args.output, reconstruct=args.reconstruct, partial=args.partial)
+    results = evaluate(
+        args.paths,
+        args.output,
+        reconstruct=args.reconstruct,
+        partial=args.partial,
+        questions=args.questions,
+    )
     for name, section in results.items():
         print(
             name,

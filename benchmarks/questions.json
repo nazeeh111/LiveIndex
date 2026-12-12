@@ -1,0 +1,10 @@
+{
+  "protocol": "LiveIndex release defaults on human questions",
+  "candidate": "release-semantic",
+  "hybrid_candidate": "release-hybrid",
+  "suites": {
+    "questions": {"model": "minilm", "seeds": [479, 1229, 3299], "initial": 512, "rounds": 8, "churn": 12, "per_round": 8, "hot_period": 2, "maintain_period": 4}
+  },
+  "confirmatory": ["questions"],
+  "live": ["release-semantic", "release-hybrid", "live8", "live4", "live-recompute", "live-lru", "live-retain", "live-rerank", "live-packed", "live-hybrid"]
+}

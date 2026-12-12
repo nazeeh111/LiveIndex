@@ -26,6 +26,7 @@ from .resources import Meter, change, counters, host
 from .streams import SIZES, encoded, make, manifest, sha
 
 clock = time.perf_counter
+RELEASE = {"release-semantic": "live8", "release-hybrid": "live-hybrid"}
 
 
 def dump(path, rows):
@@ -194,6 +195,10 @@ class Session:
         self.events.extend([first.result(), second, job.result()])
 
     def open_engine(self, model):
+        if self.name in RELEASE:
+            return Live(
+                self.root, RELEASE[self.name], model, self.docs, self.n, release_defaults=True
+            )
         engine_type = Live if self.name in LIVE else Control
         return engine_type(self.root, self.name, model, self.docs, self.n)
 
@@ -376,11 +381,11 @@ def main():
     ap.add_argument("--suite", choices=SIZES, default="smoke")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--model", choices=["minilm", "portable", "apple"], default="portable")
-    ap.add_argument("--engines", nargs="+", choices=[*LIVE, *CONTROLS], default=[*LIVE, *CONTROLS])
+    ap.add_argument("--engines", nargs="+", choices=[*LIVE, *CONTROLS, *RELEASE])
     ap.add_argument("--source", type=Path)
     ap.add_argument("--output", type=Path, default=Path("evidence"))
     ap.add_argument("--root", type=Path)
-    ap.add_argument("--child", choices=[*LIVE, *CONTROLS, "oracle"])
+    ap.add_argument("--child", choices=[*LIVE, *CONTROLS, *RELEASE, "oracle"])
     args = ap.parse_args()
     if args.child:
         trace = json.loads(args.source.read_text())
@@ -389,7 +394,14 @@ def main():
         else:
             Session(trace, args.root, args.child, args.model).run(args.output)
         return
-    launch(args.suite, args.seed, args.model, args.engines, args.output, source=args.source)
+    default = [*LIVE, *CONTROLS]
+    if args.suite == "questions":
+        if args.model != "minilm":
+            ap.error("The question-only suite requires --model minilm")
+        default = [*RELEASE, *default]
+    launch(
+        args.suite, args.seed, args.model, args.engines or default, args.output, source=args.source
+    )
 
 
 if __name__ == "__main__":

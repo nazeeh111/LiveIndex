@@ -86,9 +86,9 @@ class Storage:
         *,
         encoder: Encoder | None = None,
         bits: int | None = None,
-        cache_bytes: int = 16 * 1024**2,
-        scan_cache_bytes: int = 0,
-        read_grace_ms: float = 0,
+        cache_bytes: int | None = None,
+        scan_cache_bytes: int | None = None,
+        read_grace_ms: float = 40,
         policy: str = "adaptive",
         timeout: float = 5,
         reuse_unchanged: bool = True,
@@ -101,6 +101,12 @@ class Storage:
         self.reused = 0
         self.encoder = encoder if encoder is not None else Portable()
         self._available = Condition()
+        # With no options, use the measured 8 MiB split. An explicit full-vector
+        # limit never silently opts callers into an additional packed cache.
+        if scan_cache_bytes is None:
+            scan_cache_bytes = 4 * 1024**2 if cache_bytes is None else 0
+        if cache_bytes is None:
+            cache_bytes = 4 * 1024**2
         if not math.isfinite(read_grace_ms) or not 0 <= read_grace_ms <= 1000:
             raise ValueError("Read grace must be 0..1000 milliseconds")
         if type(scan_cache_bytes) is not int or scan_cache_bytes < 0:

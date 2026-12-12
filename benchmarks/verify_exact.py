@@ -23,7 +23,12 @@ from .streams import make, manifest
 
 def verify(directory: Path, suite: str, seed: int, model_name: str):
     name = f"{suite}-{model_name}-{seed}"
-    data = make(suite, seed)
+    if suite == "interactive":
+        from .interactive import stream
+
+        data = stream(seed)
+    else:
+        data = make(suite, seed)
     assert load(directory / f"{name}-manifest.jsonl.gz") == [manifest(data)]
     answers = load(directory / f"{name}-oracle.jsonl.gz")
     meta = answers.pop()
