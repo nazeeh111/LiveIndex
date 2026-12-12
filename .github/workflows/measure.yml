@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile]
+        options: [profile, smoke]
         default: profile
 permissions:
   contents: read
@@ -42,9 +42,16 @@ jobs:
         run: |
           source .venv/bin/activate
           mkdir -p evidence
-          python -m benchmarks.profile
-          python -m benchmarks.models
-          python -m benchmarks.calibrate
+          if [ "$SUITE" = profile ]; then
+            python -m benchmarks.profile
+            python -m benchmarks.models
+            python -m benchmarks.calibrate
+          else
+            python -m benchmarks.replay --suite smoke 2> engine.log || {
+              tail -25 engine.log | sed 's/^/::error::/'
+              exit 1
+            }
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
