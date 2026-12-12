@@ -178,11 +178,15 @@ def extract(path: Path, raw: bytes, root: str):
                 raise ValueError("Binary content")
             if suffix == "ipynb":
                 cells = json.loads(text)["cells"]
-                parts = [
-                    part
-                    for n, cell in enumerate(cells, 1)
-                    for part in split("".join(cell.get("source", [])), page=n)
-                ]
+                if not isinstance(cells, list):
+                    raise TypeError("Expected a notebook cell list")
+                parts = []
+                for n, cell in enumerate(cells, 1):
+                    if not isinstance(cell, dict) or not isinstance(
+                        cell.get("source"), (list, str)
+                    ):
+                        raise TypeError(f"Invalid source in notebook cell {n}")
+                    parts.extend(split("".join(cell["source"]), page=n))
                 kind = "notebook"
             else:
                 parts = list(split(text))
@@ -205,16 +209,32 @@ def extract(path: Path, raw: bytes, root: str):
 
 def sync(index, directory, *, batch_size=64, limit=MAX_FILE):
     """Reconcile one directory in bounded commits. An incomplete walk never implies deletion."""
-    root = Path(directory).resolve(strict=True)
-    if not root.is_dir() or batch_size < 1 or limit < 1:
-        raise ValueError("Expected a collection directory and positive limits")
+    root = Path(directory).resolve()
+    if batch_size < 1 or limit < 1:
+        raise ValueError("Expected positive limits")
+    if any(part in {".aws", ".ssh", ".git", ".kube", ".gnupg"} for part in root.parts):
+        raise ValueError("Private configuration directories cannot be collection roots")
     with index._snapshot() as (db, rev):
+        owners = db.execute(
+            "SELECT DISTINCT root FROM sources WHERE root IS NOT NULL UNION SELECT root FROM incomplete"
+        )
+        for (owner,) in owners:
+            other = Path(owner)
+            if other != root and (root.is_relative_to(other) or other.is_relative_to(root)):
+                raise ValueError(f"Overlapping collection root already registered: {owner}")
         old = {
             key: (digest, issue)
             for key, digest, issue in db.execute(
                 "SELECT key,digest,issue FROM sources WHERE root=?", (str(root),)
             )
         }
+    if not root.is_dir():
+        if old:
+            index.apply(
+                expected_revision=rev,
+                _scan=(str(root), "Root unavailable. Existing files retained"),
+            )
+        raise FileNotFoundError(f"Collection directory unavailable: {root}")
     pending, errors = [], []
     changed = skipped = 0
     db_name = str(index.path.resolve())
@@ -222,7 +242,11 @@ def sync(index, directory, *, batch_size=64, limit=MAX_FILE):
     def flush():
         nonlocal rev
         if pending:
-            rev = index.apply(pending, expected_revision=rev)
+            rev = index.apply(
+                pending,
+                expected_revision=rev,
+                _scan=(str(root), "Scan incomplete. Sync this root again"),
+            )
             pending.clear()
 
     for parent, dirs, files in os.walk(root, onerror=errors.append):
@@ -259,18 +283,33 @@ def sync(index, directory, *, batch_size=64, limit=MAX_FILE):
                 source = Source(key, (), "", 0, "unreadable", str(exc), str(root))
             pending.append(source)
             changed += 1
-            if len(pending) == batch_size:
+            if len(pending) > batch_size:
+                last = pending.pop()
                 flush()
-    flush()
-    if errors:
-        # Do not silently report a full reconciliation if a subtree could not be read.
-        raise OSError(f"Incomplete walk. Missing paths retained. First error: {errors[0]}")
-    if old:
-        rev = index.apply(delete=sorted(old), expected_revision=rev)
+                pending.append(last)
+    issue = f"Incomplete walk. Missing paths retained. First error: {errors[0]}" if errors else None
+    rev = index.apply(
+        pending,
+        delete=[] if errors else sorted(old),
+        expected_revision=rev,
+        _scan=(str(root), issue),
+    )
+    with index._snapshot() as (db, current):
+        if rev != current:
+            raise Conflict("Index changed before the sync report. Read status again")
+        gaps = index._gaps(db)
     return {
         "revision": rev,
         "processed": changed,
-        "deleted": len(old),
+        "deleted": 0 if errors else len(old),
         "skipped": skipped,
-        "gaps": index.status()["gaps"],
+        "gaps": gaps,
     }
+
+
+def detach(index, directory):
+    """Forget a complete collection including a missing root. Never remove files."""
+    root = str(Path(directory).resolve())
+    with index._snapshot() as (db, rev):
+        keys = [k for (k,) in db.execute("SELECT key FROM sources WHERE root=?", (root,))]
+    return index.apply(delete=keys, expected_revision=rev, _scan=(root, None))

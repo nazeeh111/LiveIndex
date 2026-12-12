@@ -158,3 +158,116 @@ def test_long_lines_and_malformed_vectors(tmp_path):
     with pytest.raises(ValueError):
         index.put("a", "after")
     assert index.revision == 1
+
+
+def test_incomplete_reconciliation_and_overlapping_roots(tmp_path, monkeypatch):
+    import os
+
+    root = tmp_path / "root"
+    child = root / "sub"
+    child.mkdir(parents=True)
+    removed = child / "delete.txt"
+    removed.write_text("formerly present")
+    index = Index(tmp_path / "index")
+    sync(index, root)
+    first = index.revision
+    with pytest.raises(ValueError, match="Overlapping"):
+        sync(index, child)
+    assert index.revision == first
+    removed.unlink()
+    (root / "ok.txt").write_text("also present")
+
+    def partial(path, onerror):
+        onerror(PermissionError("subtree unavailable"))
+        yield str(path), [], ["ok.txt"]
+
+    with monkeypatch.context() as m:
+        m.setattr(os, "walk", partial)
+        assert sync(index, root)["gaps"]
+    reader = Index(index.path)
+    assert reader.search("present").gaps == 1
+    assert reader.search("formerly", mode="literal").hits
+    assert sync(index, root)["deleted"] == 1
+    assert not reader.search("formerly", mode="literal").hits
+    assert not reader.status()["gaps"]
+
+
+def test_interrupted_batches_visible_and_repairable(tmp_path, monkeypatch):
+    root = tmp_path / "root"
+    root.mkdir()
+    for n in range(6):
+        (root / f"file{n}.md").write_text(str(n))
+    index = Index(tmp_path / "test")
+    apply = index.apply
+
+    def stop(*args, **kwargs):
+        apply(*args, **kwargs)
+        raise OSError("interrupted")
+
+    with monkeypatch.context() as m:
+        m.setattr(index, "apply", stop)
+        with pytest.raises(OSError, match="interrupted"):
+            sync(index, root, batch_size=2)
+    status = Index(index.path).status()
+    assert status["gaps"][0]["key"] == str(root)
+    assert status["sources"] == 2
+    assert not sync(index, root, batch_size=2)["gaps"]
+    assert index.status()["sources"] == 6
+
+
+def test_bad_notebook_and_detach(tmp_path):
+    from liveindex.ingest import detach
+
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "bad.ipynb").write_text('{"cells":[null]}')
+    (root / "good.txt").write_text("good")
+    index = Index(tmp_path / "index")
+    assert "cell" in sync(index, root)["gaps"][0]["issue"]
+    assert index.search("good").hits[0].text == "good"
+    assert detach(index, root) == 2
+    assert not index.status()["sources"]
+
+
+def test_cross_part_literal_and_search_positions(tmp_path):
+    index = Index(tmp_path / "index")
+    index.put("text", "heading\nrésumé")
+    hit = index.search("resume", mode="lexical").hits[0]
+    assert hit.text[hit.start : hit.end] == "résumé"
+    assert (hit.line, hit.column) == (2, 1)
+    index.put("long", "x" * 1048 + "needle")
+    hit = index.search("needle", mode="literal").hits[0]
+    assert hit.text[hit.start : hit.end] == "needle"
+    assert hit.column == 1049
+    index.put("very-long", "a" * 1048 + "n" + "e" * 2500 + "dle")
+    hit = index.search("n" + "e" * 2500 + "dle", mode="literal").hits[0]
+    assert hit.column == 1049
+    assert hit.text[hit.start : hit.end] == "n" + "e" * 2500 + "dle"
+
+
+def test_replaced_index_rejects_warm_handle(tmp_path):
+    index = Index(tmp_path / "a", policy="retain")
+    other = Index(tmp_path / "b")
+    index.put("old", "dog")
+    other.put("new", "boat")
+    assert index.search("dog").hits
+    other.path.replace(index.path)
+    with pytest.raises(Conflict, match="replaced"):
+        index.search("dog")
+    assert Index(index.path).search("boat").hits[0].key == "new"
+
+
+def test_upgrade_preserves_v1_and_rejects_wrong_model(tmp_path):
+    index = Index(tmp_path / "index")
+    index.put("first", "existing")
+    with index._connection() as db:
+        db.executescript("DROP TABLE incomplete; DROP TABLE identity; PRAGMA user_version=1;")
+    wrong = Portable()
+    wrong.fingerprint = "unavailable"
+    with pytest.raises(ValueError):
+        Index(index.path, encoder=wrong)
+    with sqlite3.connect(index.path) as db:
+        assert db.execute("pragma user_version").fetchone() == (1,)
+    migrated = Index(index.path)
+    assert migrated.check(deep=True) == 1
+    assert migrated.search("existing").hits[0].key == "first"

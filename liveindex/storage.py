@@ -18,9 +18,15 @@ from .encoders import Encoder, Portable, normalized
 from .models import Conflict, Source
 from .vectors import Codec, VectorCache
 
-_FORMAT = 1
+_FORMAT = 2
 _MAGIC = 0x4C495658
+_UPGRADE = [
+    "CREATE TABLE identity (token BLOB PRIMARY KEY NOT NULL)",
+    "INSERT INTO identity VALUES(randomblob(16))",
+    "CREATE TABLE incomplete (root TEXT PRIMARY KEY, issue TEXT NOT NULL)",
+]
 _SCHEMA = [
+    *_UPGRADE,
     """CREATE TABLE state (
       singleton INTEGER PRIMARY KEY CHECK(singleton=1),
       revision INTEGER NOT NULL, generation INTEGER NOT NULL,
@@ -88,6 +94,7 @@ class Storage:
         self.cache = VectorCache(self.encoder.dimensions, cache_bytes, policy)
         if bits is not None:
             Codec(self.encoder.dimensions, bits)
+        self._identity = None
         with self._connection() as db:
             app = db.execute("PRAGMA application_id").fetchone()[0]
             if app == 0:
@@ -110,10 +117,9 @@ class Storage:
                         (self.encoder.fingerprint, codec.dimensions, codec.bits),
                     )
                 db.commit()
-            if (
-                db.execute("PRAGMA application_id").fetchone()[0] != _MAGIC
-                or db.execute("PRAGMA user_version").fetchone()[0] != _FORMAT
-            ):
+            if db.execute("PRAGMA application_id").fetchone()[0] != _MAGIC or db.execute(
+                "PRAGMA user_version"
+            ).fetchone()[0] not in (1, _FORMAT):
                 raise ValueError("Unknown database or index format")
             name, dim, stored_bits = db.execute(
                 "SELECT fingerprint,dimensions,bits FROM state"
@@ -123,11 +129,27 @@ class Storage:
             if bits is not None and bits != stored_bits:
                 raise ValueError(f"Index uses {stored_bits}-bit codes")
             self.codec = Codec(dim, stored_bits)
+            if db.execute("PRAGMA user_version").fetchone()[0] == 1:
+                db.execute("BEGIN IMMEDIATE")
+                if db.execute("PRAGMA user_version").fetchone()[0] == 1:
+                    for statement in _UPGRADE:
+                        db.execute(statement)
+                    db.execute(f"PRAGMA user_version={_FORMAT}")
+                db.commit()
+            self._identity = db.execute("SELECT token FROM identity").fetchone()
+            self._file = self.path.stat()
 
     @contextmanager
     def _connection(self):
+        if self._identity is not None and not os.path.samestat(self._file, self.path.stat()):
+            raise Conflict("Database replaced. Reopen the index")
         db = sqlite3.connect(self.path, timeout=self.timeout, isolation_level=None)
         try:
+            if (
+                self._identity is not None
+                and db.execute("SELECT token FROM identity").fetchone() != self._identity
+            ):
+                raise Conflict("Database replaced. Reopen the index")
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("PRAGMA synchronous=FULL")
             db.execute("PRAGMA cache_size=-4096")
@@ -194,7 +216,7 @@ class Storage:
             else:
                 db.execute("DELETE FROM blocks WHERE slot=?", (slot,))
 
-    def apply(self, sources=(), *, delete=(), expected_revision=None) -> int:
+    def apply(self, sources=(), *, delete=(), expected_revision=None, _scan=None) -> int:
         """Replace whole sources and remove keys in one commit. A no-op keeps the revision."""
         updates = {s.key: s for s in sources}
         removed_keys = set(delete)
@@ -216,7 +238,14 @@ class Storage:
                 )
             changed = [s for k, s in updates.items() if existing.get(k) != signatures[k]]
             replace = (removed_keys | {s.key for s in changed}) & existing.keys()
-            if not changed and not replace:
+            scan_changed = False
+            if _scan is not None:
+                root, issue = _scan
+                if expected_revision is None:
+                    raise ValueError("Scans must guard their base revision")
+                prior = db.execute("SELECT issue FROM incomplete WHERE root=?", (root,)).fetchone()
+                scan_changed = (prior[0] if prior else None) != issue
+            if not changed and not replace and not scan_changed:
                 return start
         parts = [(s.key, p) for s in changed for p in s.parts]
         packed, warm = [], []
@@ -271,6 +300,11 @@ class Storage:
                             p.text,
                         ),
                     ).lastrowid
+            if scan_changed:
+                if issue is None:
+                    db.execute("DELETE FROM incomplete WHERE root=?", (root,))
+                else:
+                    db.execute("INSERT OR REPLACE INTO incomplete VALUES(?,?)", (root, issue))
             self._patch(db, removed, packed)
             db.execute("UPDATE state SET revision=?", (rev,))
             self._before_publish(db, "update")
@@ -322,17 +356,22 @@ class Storage:
             busy, total, written = db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
         return {"busy": bool(busy), "wal_frames": total, "checkpointed": written}
 
+    @staticmethod
+    def _gaps(db):
+        return [
+            {"key": key, "issue": issue}
+            for key, issue in db.execute(
+                "SELECT key,issue FROM sources WHERE issue IS NOT NULL "
+                "UNION ALL SELECT root,issue FROM incomplete ORDER BY 1"
+            )
+        ]
+
     def status(self):
         with self._snapshot() as (db, revision):
             sources, size = db.execute(
                 "SELECT count(*),coalesce(sum(size),0) FROM sources"
             ).fetchone()
-            gaps = [
-                {"key": k, "issue": i}
-                for k, i in db.execute(
-                    "SELECT key,issue FROM sources WHERE issue IS NOT NULL ORDER BY key"
-                )
-            ]
+            gaps = self._gaps(db)
             storage = {}
             for suffix in ("", "-wal", "-shm"):
                 try:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import unicodedata
 from collections import defaultdict
 
 from .models import Hit, Results
@@ -40,6 +41,80 @@ def _rows(db, ids):
     return found
 
 
+def _fold(word):
+    return "".join(
+        ch for ch in unicodedata.normalize("NFD", word.casefold()) if not unicodedata.combining(ch)
+    )
+
+
+def _term_span(body, query):
+    tokens = {_fold(t) for t in re.findall(r"[^\W_]+", query)}
+    for match in re.finditer(r"[^\W_]+", body):
+        if _fold(match.group()) in tokens:
+            return match.span()
+    return 0, 0
+
+
+def _literal(db, query, k):
+    # Scan in source order. Keep only the suffix needed to catch a literal split
+    # across adjacent chunks. Never bridge omitted whitespace, pages or boxes.
+    scores, rows = [], {}
+    previous = None
+    tail = ""
+    anchor = None
+    for cid, key, digest, kind, at, line, col, page, box, body, root in db.execute(
+        """SELECT id,key,digest,kind,at,line,col,page,box,body,root
+        FROM chunks JOIN sources USING(key) ORDER BY key,id"""
+    ):
+        current = (key, page, line, col)
+        if current != previous or box:
+            tail = ""
+        combined = tail + body
+        start = combined.find(query)
+        if 0 <= start < len(tail):
+            anchor_id, anchor_line, anchor_col = anchor
+            if anchor_id not in rows:
+                scores.append((anchor_id, 1.0))
+                rows[anchor_id] = (
+                    key,
+                    digest,
+                    kind,
+                    at,
+                    anchor_line,
+                    anchor_col,
+                    page,
+                    None,
+                    combined,
+                    root,
+                )
+        if query in body and len(scores) < k:
+            scores.append((cid, 1.0))
+            rows[cid] = (key, digest, kind, at, line, col, page, box, body, root)
+        if len(scores) >= k:
+            break
+        previous = (
+            None
+            if box
+            else (
+                key,
+                page,
+                line + body.count("\n"),
+                len(body) - body.rfind("\n") if "\n" in body else col + len(body),
+            )
+        )
+        keep = min(len(combined), len(query) - 1)
+        if keep:
+            base_id, base_line, base_col = anchor if tail and keep > len(body) else (cid, line, col)
+            prefix = (combined if keep > len(body) else body)[:-keep]
+            anchor = (
+                base_id,
+                base_line + prefix.count("\n"),
+                len(prefix) - prefix.rfind("\n") if "\n" in prefix else base_col + len(prefix),
+            )
+            tail = combined[-keep:]
+    return scores, rows
+
+
 def _hit(cid, row, score, query):
     key, digest, kind, at, line, col, page, box, body, root = row
     start = body.find(query)
@@ -47,7 +122,7 @@ def _hit(cid, row, score, query):
         end = start + len(query)
     else:
         match = re.search(re.escape(query), body, re.IGNORECASE)
-        start, end = match.span() if match else (0, 0)
+        start, end = match.span() if match else _term_span(body, query)
     prefix = body[:start]
     line += prefix.count("\n")
     if "\n" in prefix:
@@ -114,16 +189,12 @@ class Index(Storage):
         if refine is None:
             refine = 2 * depth
         with self._snapshot() as (db, revision):
-            gaps = db.execute("SELECT count(*) FROM sources WHERE issue IS NOT NULL").fetchone()[0]
+            gaps = db.execute(
+                "SELECT (SELECT count(*) FROM sources WHERE issue IS NOT NULL) + (SELECT count(*) FROM incomplete)"
+            ).fetchone()[0]
             rows = {}
             if mode == "literal":
-                scores = [
-                    (cid, 1.0)
-                    for (cid,) in db.execute(
-                        "SELECT id FROM chunks WHERE instr(body,?)>0 ORDER BY id LIMIT ?",
-                        (query, k),
-                    )
-                ]
+                scores, rows = _literal(db, query, k)
             elif mode == "lexical":
                 scores = _lexical(db, query, k)
             else:
@@ -149,6 +220,13 @@ class Index(Storage):
                         for cid in fused:
                             if query in rows[cid][-2]:
                                 fused[cid] += 0.05
+                                if re.search(
+                                    r"(?m)^\s*(?:async\s+)?(?:def|fn|function|class|struct|func)\s+"
+                                    + re.escape(query)
+                                    + r"\b",
+                                    rows[cid][-2],
+                                ):
+                                    fused[cid] += 0.05
                         scores = sorted(fused.items(), key=lambda x: (-x[1], x[0]))
             rows.update(_rows(db, [cid for cid, _ in scores[:k] if cid not in rows]))
             hits = tuple(_hit(cid, rows[cid], score, query) for cid, score in scores[:k])

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from time import sleep
 
-from .ingest import sync
+from .ingest import detach, sync
 from .models import Conflict
 from .search import MODES, Index
 from .vectors import VectorCache
@@ -31,6 +31,10 @@ def command():
         sub.add_argument("--batch", type=int, default=64)
         if name == "watch":
             sub.add_argument("--interval", type=float, default=5.0)
+    sub = commands.add_parser(
+        "detach", help="Forget an indexed directory without deleting its files"
+    )
+    sub.add_argument("directory")
     sub = commands.add_parser("put", help="Insert or replace an in-memory text source")
     sub.add_argument("key")
     sub.add_argument("text")
@@ -105,6 +109,8 @@ def run(args):
                 print(f"{hit.key}{page}:{hit.line}:{hit.column}  {preview}")
     elif action == "put":
         output({"revision": index.put(args.key, args.text)})
+    elif action == "detach":
+        output({"revision": detach(index, args.directory)})
     elif action == "delete":
         output({"revision": index.delete(*args.keys)})
     elif action == "check":
