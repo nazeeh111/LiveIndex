@@ -1,0 +1,247 @@
+name: Verify distribution
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Check a build, attach it to an existing draft, or check a public download
+        type: choice
+        options: [build, attach, download]
+        default: build
+      commit:
+        description: Full main commit to verify
+        type: string
+        required: true
+      draft_id:
+        description: Already approved GitHub draft release ID (attach only)
+        type: string
+        required: false
+      manifest:
+        description: SHA-256 of the approved SHA256SUMS file (required for attach and download)
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    if: github.ref == 'refs/heads/main' && inputs.stage == 'build' && github.sha == inputs.commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check the installed package on supported Python versions
+        env:
+          PYTHON: ${{ matrix.python }}
+        run: |
+          set -euo pipefail
+          python -m venv .venv
+          source .venv/bin/activate
+          if [ "$PYTHON" = 3.11 ]; then python -m pip install numpy==1.26.4; fi
+          python -m pip install . pytest
+          python -m pytest -q > test.log 2>&1 || {
+            tail -18 test.log | cut -c1-500 | sed 's/^/::error::/'
+            exit 1
+          }
+          tail -4 test.log
+          cd "$RUNNER_TEMP"
+          liveindex --version
+          python "$GITHUB_WORKSPACE/examples/interrupt.py"
+
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.source.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.stage == 'download' && inputs.commit || github.sha }}
+      - name: Check the requested code and input revisions
+        id: source
+        env:
+          EXPECTED: ${{ inputs.commit }}
+          STAGE: ${{ inputs.stage }}
+          MANIFEST: ${{ inputs.manifest }}
+          DRAFT_ID: ${{ inputs.draft_id }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[a-f0-9]{40}$ && "$(git rev-parse HEAD)" = "$EXPECTED" ]] || exit 1
+          [[ "$STAGE" = download || "$EXPECTED" = "$GITHUB_SHA" ]] || exit 1
+          [[ "$STAGE" != attach || "$DRAFT_ID" =~ ^[1-9][0-9]*$ ]] || exit 1
+          [[ "$STAGE" = build || "$MANIFEST" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, pathlib, re, tomllib
+          ref = json.loads(pathlib.Path("benchmarks/publication.json").read_text())["measurements"]
+          version = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"]
+          assert re.fullmatch("[a-f0-9]{40}", ref)
+          assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+          print("version=v" + version)
+          print("evidence=" + ref)
+          PY
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: inputs.stage != 'download'
+        with:
+          persist-credentials: false
+          path: .work/measurements
+          ref: ${{ steps.source.outputs.evidence }}
+      - name: Prepare a clean Python environment
+        run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python -m pip install hatchling==1.33.0 numpy==2.3.5 psutil==7.2.2
+      - name: Build the archives and compare with recorded inputs
+        if: inputs.stage != 'download'
+        run: |
+          source .venv/bin/activate
+          python tools/distribute.py .work/measurements dist/release 2> build.log || {
+            tail -15 build.log | sed 's/^/::error::/'
+            exit 1
+          }
+      - name: Download all published assets at the requested tag
+        if: inputs.stage == 'download'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.source.outputs.version }}
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq '.sha')" = "$EXPECTED_COMMIT" ]] || exit 1
+          [[ "$(gh release view "$TAG" --json isDraft --jq '.isDraft')" = false ]] || exit 1
+          gh release download "$TAG" -D dist/release
+      - name: Reconstruct the input streams and regenerate scores
+        env:
+          EXPECTED: ${{ inputs.manifest }}
+        run: |
+          set -euo pipefail
+          source .venv/bin/activate
+          digest=$(sha256sum dist/release/SHA256SUMS | cut -d' ' -f1)
+          echo "::notice title=SHA256SUMS::$digest"
+          while read -r hash file; do echo "::notice title=Asset::$file $hash"; done < dist/release/SHA256SUMS
+          [[ -z "$EXPECTED" || "$EXPECTED" = "$digest" ]] || exit 1
+          (cd dist/release && sha256sum --check SHA256SUMS)
+          python tools/check_release.py dist/release --extract .work/check/raw --reconstruct > verify.log 2>&1 || {
+            tail -18 verify.log | cut -c1-500 | sed 's/^/::error::/'
+            exit 1
+          }
+          tail -7 verify.log
+      - name: Rebuild the wheel offline from the verified source package
+        env:
+          TAG: ${{ steps.source.outputs.version }}
+        run: |
+          set -euo pipefail
+          source .venv/bin/activate
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          package="liveindex-${TAG#v}"
+          mkdir .work/source
+          tar -xzf "dist/release/$package.tar.gz" -C .work/source
+          (
+            cd ".work/source/$package"
+            python -m hatchling build -t wheel -d "$GITHUB_WORKSPACE/.work/rebuilt"
+          )
+          cmp "dist/release/$package-py3-none-any.whl" ".work/rebuilt/$package-py3-none-any.whl" || {
+            echo "::error::The wheel rebuilt from the source archive differs"
+            exit 1
+          }
+          echo "::notice title=Source rebuild::The source archive reproduced the verified wheel"
+      - name: Install the wheel offline and recover from interrupted publication
+        run: |
+          set -euo pipefail
+          source .venv/bin/activate
+          python -m pip install --no-index --no-deps dist/release/*.whl
+          (
+            cd "$RUNNER_TEMP"
+            python -I "$GITHUB_WORKSPACE/tools/check_sample.py" | tee "$GITHUB_WORKSPACE/sample.log"
+            liveindex --version
+            python "$GITHUB_WORKSPACE/examples/interrupt.py" | tee "$GITHUB_WORKSPACE/interrupt.log"
+            python "$GITHUB_WORKSPACE/tools/concurrency.py" --rounds 120 > "$GITHUB_WORKSPACE/concurrency.log"
+          )
+          while read -r event; do echo "::notice title=Offline sample::$event"; done < sample.log
+          while read -r event; do echo "::notice title=Recovery::$event"; done < interrupt.log
+          vim_home="$RUNNER_TEMP/liveindex-vim"
+          mkdir -p "$vim_home/.vim/pack/liveindex/start/liveindex"
+          unzip -q dist/release/liveindex-vim-*.zip -d "$vim_home/.vim/pack/liveindex/start/liveindex"
+          printf '%s\n' 'set nocompatible' 'set loadplugins' 'set nomodeline' > "$vim_home/.vimrc"
+          HOME="$vim_home" vim -N -i NONE -n -es \
+            -c 'if !exists("g:loaded_liveindex") | cquit 1 | endif' -S tests/vim_smoke.vim
+          echo "::notice title=Vim::The installed plugin passed the quickfix smoke test"
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: inputs.stage == 'attach'
+        with:
+          name: checked-distribution
+          path: dist/release/*
+          if-no-files-found: error
+          compression-level: 0
+
+  attach:
+    needs: check
+    if: github.ref == 'refs/heads/main' && inputs.stage == 'attach'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: checked-distribution
+          path: assets
+      - name: Attach exactly the checked files without replacing assets or publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.version }}
+          DRAFT_ID: ${{ inputs.draft_id }}
+          EXPECTED: ${{ inputs.manifest }}
+        run: |
+          set -euo pipefail
+          [[ "$(sha256sum assets/SHA256SUMS | cut -d' ' -f1)" = "$EXPECTED" ]] || exit 1
+          (cd assets && sha256sum --check SHA256SUMS)
+          [[ "$DRAFT_ID" =~ ^[1-9][0-9]*$ && "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]] || exit 1
+          expected_json=$(for file in assets/*; do
+            name=$(basename "$file")
+            [[ "$name" =~ ^[a-zA-Z0-9._-]+$ && -f "$file" && ! -L "$file" ]] || exit 1
+            digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -n --arg name "$name" --arg digest "$digest" --argjson size "$(stat -c %s "$file")" \
+              '{name:$name, digest:$digest, size:$size, state:"uploaded"}'
+          done | jq -sc 'sort_by(.name)')
+          jq -e 'length == 7' <<< "$expected_json"
+          verify_destination() {
+            local complete="$1"
+            local draft
+            draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID")
+            jq -e --arg tag "$TAG" --arg sha "$GITHUB_SHA" --argjson id "$DRAFT_ID" \
+              '.id==$id and .draft and .tag_name==$tag and .target_commitish==$sha' <<< "$draft"
+            local tags
+            tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG")
+            local exists
+            exists=$(jq -er --arg tag "refs/tags/$TAG" 'if type=="array" then [.[]|select(.ref==$tag)]|length else error("expected Git refs") end' <<< "$tags")
+            if [ "$exists" != 0 ]; then
+              [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq '.sha')" = "$GITHUB_SHA" ]] || exit 1
+            fi
+            inventory=$(gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID/assets?per_page=100" |
+              jq -c 'map({name,digest,size,state}) | sort_by(.name)')
+            jq -e --argjson approved "$expected_json" --argjson complete "$complete" \
+              'length == (unique_by(.name) | length) and (. - $approved | length == 0) and
+               (if $complete then . == $approved else true end)' <<< "$inventory"
+          }
+          for file in assets/*; do
+            verify_destination false
+            name=$(basename "$file")
+            if ! jq -e --arg n "$name" 'any(.[]; .name==$n)' <<< "$inventory" >/dev/null; then
+              curl --fail --silent --show-error --request POST \
+                -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
+                --data-binary "@$file" --output /dev/null \
+                "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID/assets?name=$name"
+            fi
+          done
+          verify_destination true

@@ -214,6 +214,7 @@ class Meter:
             "rss_steady": PROCESS.memory_info().rss,
             "rss_peak": peak_rss(),
             "memory_peak": self.memory_peak,
+            "engine_commit": os.environ.get("LIVEINDEX_ENGINE_COMMIT"),
             "memory_phases": self.memory,
             "model_bytes": self.model_bytes,
             "storage_peak": self.peak,

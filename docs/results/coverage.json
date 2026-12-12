@@ -1,0 +1,158 @@
+{
+  "distinct": {
+    "development/interactive": {
+      "candidate_prompts": 4352,
+      "issued_by_kind": {
+        "excerpt": 23
+      },
+      "issued_prompts": 23,
+      "requests": 32,
+      "texts": 4352
+    },
+    "development/smoke": {
+      "candidate_prompts": 152,
+      "issued_by_kind": {
+        "identifier": 1,
+        "question": 16
+      },
+      "issued_prompts": 17,
+      "requests": 18,
+      "texts": 152
+    },
+    "interactive": {
+      "candidate_prompts": 91569,
+      "issued_by_kind": {
+        "excerpt": 404
+      },
+      "issued_prompts": 404,
+      "requests": 768,
+      "texts": 91569
+    },
+    "pacing": {
+      "candidate_prompts": 373,
+      "issued_by_kind": {
+        "question": 109
+      },
+      "issued_prompts": 109,
+      "requests": 192,
+      "texts": 373
+    },
+    "questions": {
+      "candidate_prompts": 898,
+      "issued_by_kind": {
+        "question": 134
+      },
+      "issued_prompts": 134,
+      "requests": 192,
+      "texts": 898
+    },
+    "replay/mixed": {
+      "candidate_prompts": 3216,
+      "issued_by_kind": {
+        "identifier": 57,
+        "question": 205
+      },
+      "issued_prompts": 262,
+      "requests": 576,
+      "texts": 3216
+    },
+    "replay/neural": {
+      "candidate_prompts": 1653,
+      "issued_by_kind": {
+        "identifier": 38,
+        "question": 95
+      },
+      "issued_prompts": 133,
+      "requests": 192,
+      "texts": 1653
+    },
+    "replay/scale": {
+      "candidate_prompts": 96849,
+      "issued_by_kind": {
+        "excerpt": 55,
+        "question": 4
+      },
+      "issued_prompts": 59,
+      "requests": 100,
+      "texts": 105000
+    }
+  },
+  "nonzero_intersections": {
+    "replay/mixed + replay/neural": {
+      "candidate_prompts": 1653,
+      "issued_prompts": 11,
+      "texts": 1653
+    },
+    "replay/scale + interactive": {
+      "candidate_prompts": 468,
+      "issued_prompts": 0,
+      "texts": 0
+    }
+  },
+  "repeats": {
+    "development/local-apple-reference/neural-apple-731": {
+      "different_orders": 3,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 0.0009393664209522146,
+      "rankings": 72,
+      "same_manifest": true
+    },
+    "energy/smoke-apple-7": {
+      "different_model": true,
+      "same_manifest": true
+    },
+    "memory/mixed-portable-731": {
+      "different_orders": 0,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 0.0,
+      "rankings": 204,
+      "same_manifest": true
+    },
+    "memory/neural-minilm-731": {
+      "different_orders": 0,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 1.7571896276935561e-07,
+      "rankings": 72,
+      "same_manifest": true
+    },
+    "memory/scale-portable-4831": {
+      "different_orders": 0,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 0.0,
+      "rankings": 105,
+      "same_manifest": true
+    },
+    "replay/mac-mixed/mixed-portable-731": {
+      "different_orders": 0,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 0.0,
+      "rankings": 204,
+      "same_manifest": true
+    },
+    "replay/mac-neural/neural-apple-731": {
+      "different_model": true,
+      "same_manifest": true
+    },
+    "shipping/mixed-portable-731": {
+      "different_orders": 0,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 0.0,
+      "rankings": 204,
+      "same_manifest": true
+    },
+    "shipping/neural-minilm-731": {
+      "different_orders": 0,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 0.0,
+      "rankings": 72,
+      "same_manifest": true
+    },
+    "shipping/scale-portable-4831": {
+      "different_orders": 0,
+      "different_sets": 0,
+      "max_score_difference_by_rank": 0.0,
+      "rankings": 105,
+      "same_manifest": true
+    }
+  }
+}

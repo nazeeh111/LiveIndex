@@ -150,6 +150,7 @@ jobs:
             cp benchmarks/resources.py .work/frozen/benchmarks/
             cd .work/frozen
             test "$(git diff --name-only)" = benchmarks/resources.py
+            export LIVEINDEX_ENGINE_COMMIT="$(git rev-parse HEAD)"
             SUITE="$SEED"
             SEED=731
             if [ "$SUITE" = scale ]; then SEED=4831; fi
@@ -214,16 +215,13 @@ jobs:
               mv evidence/* "$GITHUB_WORKSPACE/evidence/"
             fi
           fi
+      - name: Screen successful public evidence before uploading
+        run: python3 tools/distribute.py evidence screened --stage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
           name: raw-${{ matrix.seed }}
-          path: |
-            evidence/*.json
-            evidence/*.jsonl.gz
-            evidence/workbench-*.png
-            evidence/liveindex.webm
-          if-no-files-found: warn
+          path: screened/*
+          if-no-files-found: error
 
   # The benchmark processes never receive a repository write credential.
   # Publish only machine-readable evidence, from an explicit dispatch on main.

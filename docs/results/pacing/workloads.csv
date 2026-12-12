@@ -1,0 +1,4 @@
+suite,seed,model,cpu,requests,unique_prompts,ambiguous_prompts,changed_oracle_slots
+pacing,2311,minilm/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/mean-256/float32-v1,Intel(R) Xeon(R) 6975P-C,64,43,0,5
+pacing,3511,minilm/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/mean-256/float32-v1,AMD EPYC 9V74 80-Core Processor,64,43,0,7
+pacing,5801,minilm/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/mean-256/float32-v1,Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz,64,45,0,6

@@ -29,7 +29,7 @@ liveindex = "liveindex.cli:main"
 packages = ["liveindex"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/liveindex", "/benchmarks", "/tools", "/tests", "/examples", "/docs", "/integrations", "/README.md", "/NOTICE", "/LICENSE", "/pyproject.toml"]
+only-include = [".github/workflows", "liveindex", "benchmarks", "tools", "tests", "examples", "docs", "integrations", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md", "NOTICE", "LICENSE", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

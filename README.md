@@ -1,40 +1,90 @@
-# LiveIndex
+# <img src="liveindex/static/mark.svg" width="32" alt=""> LiveIndex
 
-Search a changing collection of local files and jump to the source that produced a hit. A query pins one SQLite revision before encoding. An edit publishes the text, lexical postings and compressed vectors together. Deleting a source excludes it from every later query, even if its vectors were hot.
+Find an identifier, a passage or a scanned page in a changing local collection. Every search returns one committed revision. Click a hit to see the line or page region that produced it. If a file has changed since indexing, the workbench asks you to refresh the index before showing it as current.
 
-This is the initial working library and CLI. Performance evaluation is pending.
+[Release 0.1.0](https://github.com/nazeeh111/LiveIndex/releases/tag/v0.1.0) · [15-second demo](https://github.com/nazeeh111/LiveIndex/releases/download/v0.1.0/liveindex.webm) · [Python and HTTP](docs/api.md) · [Vim](integrations/vim/README.md) · [Measurements](docs/evaluation.md)
 
-## First search
+![The LiveIndex workbench showing the exact Clock drift heading on page 2 of a scanned fieldbook](docs/media/workbench.png)
 
-Use Python 3.11+ with SQLite FTS5 on macOS or Linux. Run these commands from a checkout.
+## Try the sample
+
+Use Python 3.11 or newer with SQLite FTS5 on macOS or Linux. The base install needs NumPy. Start in a local checkout.
 
 ```sh
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install .
-liveindex sync liveindex
-liveindex search 'verified_bytes'
-liveindex status
-liveindex check --deep
+liveindex demo
 ```
 
-Use `liveindex watch PATH` to keep reconciling a directory. A sync reports gaps and exits with code 2 when extraction was incomplete. Review those paths before relying on coverage. The index stores searchable plaintext in `.liveindex/index.db`. Only index trusted files you intend to keep locally.
+You can also install the [release wheel](https://github.com/nazeeh111/LiveIndex/releases/download/v0.1.0/liveindex-0.1.0-py3-none-any.whl) in a Python environment with NumPy. Open the loopback URL printed in the terminal. Keep the complete URL private. It contains the session key.
 
-## Python
+* **Clock drift** opens page 2 of the included fieldbook. Zoom in or move to another passage in that file.
+* Choose **Identifier** and enter `DRIFT_LIMIT` to jump to the definition in [clock.py](liveindex/sample/clock.py).
+* Create a note, find it, then delete it. Check the new revision. The demo database is temporary.
+
+The seven-file sample uses saved OCR results tied to the PDF's SHA-256. No external site, account, font service or model download is needed to run it. [See the source view](docs/media/identifier.png) or [the mobile view](docs/media/page.png).
+
+## Index your files
+
+```sh
+liveindex sync ./examples
+liveindex search _before_publish --mode identifier
+liveindex search "recover interrupted updates" --mode hybrid -k 5
+liveindex serve --write --collection ./examples
+```
+
+The default database is `.liveindex/index.db`. Use `--db PATH` before the command to choose another. In another terminal, `liveindex watch ./examples` follows additions, edits and removals. A search sees committed changes on its next read. A scan that reports gaps exits with status 2. Check `liveindex status` for affected paths.
+
+| For this job | Start here |
+| --- | --- |
+| Look up a symbol or punctuation exactly | `--mode identifier` or `--mode literal` |
+| Search natural language with learned embeddings | [Local MiniLM or macOS NaturalLanguage](docs/guide.md#sentence-embeddings) |
+| Read a PDF, scan or photograph | [OCR, page coordinates and optional CLIP](docs/guide.md#documents-and-images) |
+| Move between matches in an editor | [Vim quickfix integration](integrations/vim/README.md) |
+| Tune a small index or bound RAM | [Packed codes, cache policies and exact fallback](docs/storage.md) |
+| Reproduce an interrupted commit | `python examples/interrupt.py` after installation |
+
+The default portable encoder uses signed feature hashing and a small synonym vocabulary. It is useful for the demo and offline lookup. For broader semantic coverage choose a learned encoder when you create the index. Models are never downloaded during search.
+
+## Embed it in Python
 
 ```python
-from liveindex import Index
+from liveindex import Index, Source
 
-index = Index("notes.db", bits=4, cache_bytes=2**20)
-index.put("queue.py", "def resume_transfer(job): pass")
-result = index.search("resume_transfer")
-print(result.revision, result.hits[0].line)
-index.delete("queue.py", expected_revision=result.revision)
-assert not index.search("resume_transfer").hits
+index = Index("notes.db", bits=8, cache_bytes=2**20)
+index.apply([Source.text("sensor.py", "def clock_drift(): pass")])
+answer = index.search("clock_drift", mode="identifier")
+print(answer.revision, answer.hits[0].line)
+index.delete("sensor.py", expected_revision=answer.revision)
+assert not index.search("clock_drift", mode="identifier").hits
 ```
 
-The portable encoder uses hashed features and a small synonym vocabulary. For English sentence embeddings on macOS, create a new index with `liveindex --db english.db --encoder apple sync PATH`. Apple features require a Swift compiler on first use and locally available system models.
+The [API guide](docs/api.md) and [OpenAPI file](liveindex/static/openapi.json) cover source validation, optimistic writes, HTTP requests and errors. The [CLI guide](docs/guide.md) describes installation, ingestion coverage, modes and maintenance.
 
-Run `python examples/interrupt.py` after installation to kill a writer before commit and verify recovery after both an update and a rebuild.
+## What fits in memory
 
-## Credits
+LiveIndex packs text vectors to 4 or 8 bits per dimension, scans those codes in bounded batches, then recomputes or reuses full vectors near the requested cutoff. The scan cost grows with collection size. Semantic mode is approximate. Use `exact` to score every passage with the full encoder.
 
-LiveIndex is MIT licensed. The optional research work uses [LEANN v0.3.9](https://github.com/StarTrail-org/LEANN/tree/v0.3.9). Its MIT notice is included in [NOTICE](NOTICE).
+The default cache stores up to 4 MiB of full vectors and 4 MiB of packed scan data per instance. A caller can change both limits. Models, SQLite, temporary arrays and in-flight requests need additional RAM. [Storage and recovery](docs/storage.md) covers the tradeoffs, reclamation, read isolation and backups.
+
+## Measured results
+
+In a [separately frozen comparison](benchmarks/INTERACTIVE.md) on 40,960 CPython source and documentation excerpts, giving active readers up to 40 ms of priority and caching packed data reduced tail latency. All configurations recovered 7,657 of 7,680 exact neighbor slots and 629 of 768 assigned sources across three seeds.
+
+| Cache allowance | Streaming p95 | With both changes | Verified edit p95 with both changes |
+| --- | ---: | ---: | ---: |
+| 8 MiB | 67.61 ms | **24.35 ms** | 408.23 ms |
+| 32 MiB | 67.24 ms | **16.98 ms** | 412.48 ms |
+
+On a separate [512-paragraph human-question workload](docs/evaluation.md#human-questions-with-release-settings), the LiveIndex hybrid configuration and the FAISS plus FTS5 control each found 189 of 192 target sources. With the scheduled contention, LiveIndex had a lower p95 (196 versus 964 ms) and a slower median (41.5 versus 5.5 ms). **Removing the 24 edit contenders reversed the p95 result** to 131 versus 7 ms.
+
+**The general speed claim failed.** In the original [100,000-source replay](docs/evaluation.md#scale-and-storage), compressed FAISS had lower p95 and lower recall. The [LEANN extension](docs/leann.md) saved 42% and 36% of encoded rows on two smaller workloads, but missed the 20% p95 improvement threshold.
+
+[Results and limits](docs/evaluation.md) · [All scorecards](docs/results/scorecards.md) · [Offline chart](https://github.com/nazeeh111/LiveIndex/releases/download/v0.1.0/liveindex-results.html) · [Raw evidence](https://github.com/nazeeh111/LiveIndex/releases/download/v0.1.0/liveindex-measurements-0.1.0.tar.gz)
+
+## Ownership and scope
+
+The main index is a local SQLite database. It contains plaintext. Use trusted files and keep it on a local filesystem. The HTTP server binds only to loopback and starts read-only unless explicitly enabled. See [security and reporting](SECURITY.md) and [contributing](CONTRIBUTING.md).
+
+LiveIndex is [MIT licensed](LICENSE). The optional [LEANN extension](docs/leann.md) uses the released HNSW backend through its public Python package and MessagePack protocol. LEANN's MIT notice and attribution for the bundled IBM Plex fonts are in [NOTICE](NOTICE). No pretrained weights, personal collections or benchmark corpora are included in the wheel.

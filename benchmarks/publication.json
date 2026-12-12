@@ -1,0 +1,1738 @@
+{
+  "files": {
+    "checks/images/clip.json": {
+      "sha256": "72bb6cf767c99d3829f3c9002c38453bf6247f87bed14d3c0995d4e7fc4f4f59",
+      "source": "runs/48950091050-1/clip.json"
+    },
+    "checks/minilm/exact-model.json": {
+      "sha256": "3e27d6cb46580589926f77a2a12e071ab737567d5adecdaa2cd8dc3a3ea61152",
+      "source": "runs/48952812837-1/exact-model.json"
+    },
+    "checks/minilm/models.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48952812837-1/models.json"
+    },
+    "checks/portable/concurrency.json": {
+      "sha256": "f6b2dcf2da5c7b7082963e4719c4441160f229f5e7555be5ad71e7e0625ce4a7",
+      "source": "runs/48948579465-1/concurrency.json"
+    },
+    "checks/portable/exact-cpu.json": {
+      "sha256": "43d16744042c5fbb21fa84fabea9923e40401a82ff98017054108c7f33d30ef2",
+      "source": "runs/48948579465-1/exact-cpu.json"
+    },
+    "checks/workbench/contract.json": {
+      "sha256": "1da4825b0bf4c977122423369a7c2e093703bbf75f62a83bd4fdb9e0d5eacae6",
+      "source": "runs/48950084979-1/contract.json"
+    },
+    "checks/workbench/ocr.json": {
+      "sha256": "433b036db1dceb2850d57b503b8b313c30efd1ea1ef2369c9eb21c06a9b6ec3d",
+      "source": "runs/48950084979-1/ocr.json"
+    },
+    "checks/workbench/workbench.json": {
+      "sha256": "a27a4e072a7df15f040400f28f910ca29b3f7a05aeda2123cd10d667f2942839",
+      "source": "runs/48950084979-1/workbench.json"
+    },
+    "development/batches/batches.json": {
+      "sha256": "8e23a422afaedd91f2309765b3d405f246f212c6caca77f086e639dd65fb4398",
+      "source": "runs/48948583017-1/batches.json"
+    },
+    "development/batches/models.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48948583017-1/models.json"
+    },
+    "development/cache/calibration.json": {
+      "sha256": "0b2752b45df8f242b023a28aa565dcf343cdabc645bf7b461e4abb153904c351",
+      "source": "runs/48936399225-1/calibration.json"
+    },
+    "development/cache/models.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48936399225-1/models.json"
+    },
+    "development/cache/profile.json": {
+      "sha256": "e45569e4ce961b9cfb2929c40be06ceb2c8e5b89a2268f7321a3be11e08ebed5",
+      "source": "runs/48936399225-1/profile.json"
+    },
+    "development/interactive/development-portable-811-combined.jsonl.gz": {
+      "sha256": "8255db3f637a32db95c7c325756f85046e4c2b1d950819f7b446896f49901b20",
+      "source": "runs/48943995598-1/development-portable-811-combined.jsonl.gz"
+    },
+    "development/interactive/development-portable-811-grace.jsonl.gz": {
+      "sha256": "07b3451348510d0eaa6d10f39315d6f437bd064d60d458f622ea59e429c2ef18",
+      "source": "runs/48943995598-1/development-portable-811-grace.jsonl.gz"
+    },
+    "development/interactive/development-portable-811-low.jsonl.gz": {
+      "sha256": "35817f792c89c04bc4b0f4ea0a3260b259b2690ac4954547d54527d9b38fc50c",
+      "source": "runs/48943995598-1/development-portable-811-low.jsonl.gz"
+    },
+    "development/interactive/development-portable-811-manifest.jsonl.gz": {
+      "sha256": "351e536b07826bcaf10665a3805ad91b6985e4671393c58e21d02f30647c6f82",
+      "source": "runs/48943995598-1/development-portable-811-manifest.jsonl.gz"
+    },
+    "development/interactive/development-portable-811-oracle.jsonl.gz": {
+      "sha256": "9285b2daeba7502f94d638fd26e023f621473b0e3d80df19a6c314ac22ea6592",
+      "source": "runs/48943995598-1/development-portable-811-oracle.jsonl.gz"
+    },
+    "development/interactive/development-portable-811-prefix.jsonl.gz": {
+      "sha256": "fbbd3d2e84e9335159b31b7cfeea95049e8e80744a451486360828a89c99901e",
+      "source": "runs/48943995598-1/development-portable-811-prefix.jsonl.gz"
+    },
+    "development/interactive/development-portable-811-small.jsonl.gz": {
+      "sha256": "dd74abf93c093d08995520ddacaeb2fa3906353d30ddb0dea73efe6c2df52c26",
+      "source": "runs/48943995598-1/development-portable-811-small.jsonl.gz"
+    },
+    "development/interactive/development-portable-811-stream.jsonl.gz": {
+      "sha256": "ce6bdf88d1b36154541dd2f9dc994936c418cd8bef7fdb919c831394c4f7bc1e",
+      "source": "runs/48943995598-1/development-portable-811-stream.jsonl.gz"
+    },
+    "development/leann/models.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48935715482-1/models.json"
+    },
+    "development/leann/profile.json": {
+      "sha256": "ca8f25b2c130820b80fa14c04de1768ff1acaa97262756509f817e7838a59f2e",
+      "source": "runs/48935715482-1/profile.json"
+    },
+    "development/local-apple-reference/neural-apple-731-manifest.jsonl.gz": {
+      "sha256": "d612bf8fd2fe58404733ad3ffd749fb0c675704e701c000fea262f8a93f0a170",
+      "source": "runs/mac-oracle-ba75465-1/neural-apple-731-manifest.jsonl.gz"
+    },
+    "development/local-apple-reference/neural-apple-731-oracle.jsonl.gz": {
+      "sha256": "a7e83f137541f0686742f6f7bd0c73083b3413a3a7157b4b03f357a02e869bd1",
+      "source": "runs/mac-oracle-ba75465-1/neural-apple-731-oracle.jsonl.gz"
+    },
+    "development/scan/scan.json": {
+      "sha256": "0904383ed53ca6a65be1a9b799b148f98d579b80827c99947e6793e182885e6f",
+      "source": "runs/48942230502-1/scan.json"
+    },
+    "development/smoke/smoke-portable-7-delta.jsonl.gz": {
+      "sha256": "60f4ec7e12d2cec0053c092784662e2d5dc4a24653d05f4db89df832ebee960d",
+      "source": "runs/48936956616-1/smoke-portable-7-delta.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-faiss-sq8.jsonl.gz": {
+      "sha256": "9b8cdc16aa4964dffbff4bb63006fb8de40bc1e83f31cf4441adab4f1878c535",
+      "source": "runs/48936956616-1/smoke-portable-7-faiss-sq8.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-hnswlib.jsonl.gz": {
+      "sha256": "20af1687863352a08007922cadcad5cc20ffc58a06c8e6ee50d8062dab691eb4",
+      "source": "runs/48936956616-1/smoke-portable-7-hnswlib.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-hybrid.jsonl.gz": {
+      "sha256": "08cf200d90a22e888b6d34a52222603c342c43bfd1fc0ceebbfc13ac9afc7298",
+      "source": "runs/48936956616-1/smoke-portable-7-hybrid.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-leann-cache.jsonl.gz": {
+      "sha256": "769692e5e5f0e2da2044a3b15dcebad14261f24251adee4788b91a81ff63856f",
+      "source": "runs/48936956616-1/smoke-portable-7-leann-cache.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-leann-compact.jsonl.gz": {
+      "sha256": "32be20762228a0e3a425b8661c92a97f3794f02ee286890895645b6cb4a1b1f6",
+      "source": "runs/48936956616-1/smoke-portable-7-leann-compact.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-leann-pruned.jsonl.gz": {
+      "sha256": "820e6aecc6512452d1cfb9cf0b8307b4c191849ce77916dae7bfac877e930d79",
+      "source": "runs/48936956616-1/smoke-portable-7-leann-pruned.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-leann-stored.jsonl.gz": {
+      "sha256": "936050065cc531e511f7e0260fc020c89ce66c9534012934e08af964769207ee",
+      "source": "runs/48936956616-1/smoke-portable-7-leann-stored.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live-hybrid.jsonl.gz": {
+      "sha256": "3cadff560013f3db05749529d2af98bc20bd5930e9f7702646c3ddf12e5871c6",
+      "source": "runs/48936956616-1/smoke-portable-7-live-hybrid.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live-lru.jsonl.gz": {
+      "sha256": "8f2f5a0f7015862dd0027e92c2c3ec3061c12cd572b2cd0b9334bb68ba85d54a",
+      "source": "runs/48936956616-1/smoke-portable-7-live-lru.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live-packed.jsonl.gz": {
+      "sha256": "396871551e08fa12dd1a31646d277c00b9bc1d8cae37814e683465b1e7e288f4",
+      "source": "runs/48936956616-1/smoke-portable-7-live-packed.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live-recompute.jsonl.gz": {
+      "sha256": "310dc01147f75f362e61ee4c5c6406a60e318f3379d74643fe08e89b45734f4a",
+      "source": "runs/48936956616-1/smoke-portable-7-live-recompute.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live-rerank.jsonl.gz": {
+      "sha256": "62f7363730a9476743b9a1db60fcfe05d187268e57f3f88ecb69302383232701",
+      "source": "runs/48936956616-1/smoke-portable-7-live-rerank.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live-retain.jsonl.gz": {
+      "sha256": "8f7ab82eb70692683a3e67843ae58c199c3de93d8514e69fa5d4ba49701cfe70",
+      "source": "runs/48936956616-1/smoke-portable-7-live-retain.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live4.jsonl.gz": {
+      "sha256": "625e86cb31125e6d92ee01d0e79861cc821d172c1b8a0930b30eafa122ce0eed",
+      "source": "runs/48936956616-1/smoke-portable-7-live4.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-live8.jsonl.gz": {
+      "sha256": "892baf7b63dacce81af2163f163d1d09a37d333a11099f4b6ed81cced6a50f34",
+      "source": "runs/48936956616-1/smoke-portable-7-live8.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-manifest.jsonl.gz": {
+      "sha256": "7ce472af0c03c8e1c2717436ca051b632f6ad3ef97b442ccfb56b26329f450ce",
+      "source": "runs/48936956616-1/smoke-portable-7-manifest.jsonl.gz"
+    },
+    "development/smoke/smoke-portable-7-oracle.jsonl.gz": {
+      "sha256": "b81273318c31f1158f1699943a0a82162076ccc1d0668f320ce63a22166c4ee3",
+      "source": "runs/48936956616-1/smoke-portable-7-oracle.jsonl.gz"
+    },
+    "energy/smoke-apple-7-live-lru.jsonl.gz": {
+      "sha256": "f7912644ee8b43db7123cc5497f3fc0c99e64e6849e05a1b13b7c4d241069947",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-live-lru.jsonl.gz"
+    },
+    "energy/smoke-apple-7-live-packed.jsonl.gz": {
+      "sha256": "ce6f224a0870bdb9bae9d18bd0295f6cc1dc5736ecf4b9ceebca80e1394d6d80",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-live-packed.jsonl.gz"
+    },
+    "energy/smoke-apple-7-live-recompute.jsonl.gz": {
+      "sha256": "0ec877273971c87f42731213dd5bb74bcc50236faeedc031338315fa01a41b06",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-live-recompute.jsonl.gz"
+    },
+    "energy/smoke-apple-7-live-retain.jsonl.gz": {
+      "sha256": "2c6ac41d9897c6b0c8c927d35d33a963334876e95eb1e74210fc615ce6365b3d",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-live-retain.jsonl.gz"
+    },
+    "energy/smoke-apple-7-live8.jsonl.gz": {
+      "sha256": "ad9ed6fc566e497dfaead84d4cd94cb81d332b1cef5aa80ab0651e0b856d77fc",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-live8.jsonl.gz"
+    },
+    "energy/smoke-apple-7-manifest.jsonl.gz": {
+      "sha256": "05e27a37ed971f8ab0e1b18d70273852785fe4d0748540ccc6c2ac934e76b7ea",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-manifest.jsonl.gz"
+    },
+    "energy/smoke-apple-7-oracle.jsonl.gz": {
+      "sha256": "687afae7701d25625c12def54f2839bb8ded53c192c646195a83d55a9cb28185",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-oracle.jsonl.gz"
+    },
+    "energy/smoke-apple-7-release-semantic.jsonl.gz": {
+      "sha256": "250631b1bb340eb8aa88a1f6b458e956b1cb040ece5fd4ec8e6dd8356a66ac5f",
+      "source": "runs/mac-energy-183fd0d-1/smoke-apple-7-release-semantic.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-combined.jsonl.gz": {
+      "sha256": "66778d27c543b08668398a0c6dc86b27118a5aa45c1868ee11ee29747267fcd1",
+      "source": "runs/48944217610-1/interactive-portable-1543-combined.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-grace.jsonl.gz": {
+      "sha256": "d13164cf5ea996b1e61ae74c3e6271aa6dc328f961b33ad254106a20a1648887",
+      "source": "runs/48944217610-1/interactive-portable-1543-grace.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-low.jsonl.gz": {
+      "sha256": "e3a3e4bec3cf6999a101bd33b629db85e748b8f3d0bd3923cbcf931810046b21",
+      "source": "runs/48944217610-1/interactive-portable-1543-low.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-manifest.jsonl.gz": {
+      "sha256": "86296a0bef4b1173a7f80ff1a3a9cf36d8f05a8804c0c03a511d349d9b0fbb6c",
+      "source": "runs/48944217610-1/interactive-portable-1543-manifest.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-oracle.jsonl.gz": {
+      "sha256": "454fe1e630f1ccd7c5f50a28027392bba8b4c868d8ce57ccc7afe8cc05f2d857",
+      "source": "runs/48944217610-1/interactive-portable-1543-oracle.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-prefix.jsonl.gz": {
+      "sha256": "61647a52c1bfaa93b7c885e594ed7e4eb23f3e97d610e34f9b4167f86d468654",
+      "source": "runs/48944217610-1/interactive-portable-1543-prefix.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-small.jsonl.gz": {
+      "sha256": "42a1bbadfb18317580218cc46929274636ffaf1c2a5e49498205131e584ff23a",
+      "source": "runs/48944217610-1/interactive-portable-1543-small.jsonl.gz"
+    },
+    "interactive/interactive-portable-1543-stream.jsonl.gz": {
+      "sha256": "f3e45bbaf596c72877027f9ab6b837505a7832962ea6f81c28b15560810f31d1",
+      "source": "runs/48944217610-1/interactive-portable-1543-stream.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-combined.jsonl.gz": {
+      "sha256": "5ebcfccbc1a81e0a5ce24b50148335e784b0270f1094a5e924e1512771d471bb",
+      "source": "runs/48944217610-1/interactive-portable-3907-combined.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-grace.jsonl.gz": {
+      "sha256": "f66c68bc974e60075245e5449aa286d0a555b98a0ad2c7f7650034f2d91b8718",
+      "source": "runs/48944217610-1/interactive-portable-3907-grace.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-low.jsonl.gz": {
+      "sha256": "60ddf93b499c5a18ee5a46afcc9b64467c99bca746b171baa5d2a4138d8a2b7c",
+      "source": "runs/48944217610-1/interactive-portable-3907-low.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-manifest.jsonl.gz": {
+      "sha256": "782c98641ab561a8b2efc16255e0c33938734a01163df225cf8b5ff69e92308b",
+      "source": "runs/48944217610-1/interactive-portable-3907-manifest.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-oracle.jsonl.gz": {
+      "sha256": "22ae4f807aee05b936a98176e1c2e2d2eb0fe273674e8cbf4195e3897838f923",
+      "source": "runs/48944217610-1/interactive-portable-3907-oracle.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-prefix.jsonl.gz": {
+      "sha256": "e4c1a5e13bea6d142dd859a8777f73af1856dc92175f0b38839fe4f0130b5006",
+      "source": "runs/48944217610-1/interactive-portable-3907-prefix.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-small.jsonl.gz": {
+      "sha256": "cbd6fe39d135288a7159df2ba2971667c679206537d9a582003a736ddcb8d637",
+      "source": "runs/48944217610-1/interactive-portable-3907-small.jsonl.gz"
+    },
+    "interactive/interactive-portable-3907-stream.jsonl.gz": {
+      "sha256": "95510cc1b21865dcc7593c94e5fdeeba7290dddf06cfee0d3cd60082ff0c1dfe",
+      "source": "runs/48944217610-1/interactive-portable-3907-stream.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-combined.jsonl.gz": {
+      "sha256": "5004bf01821da5e3bec4e52086db8014c865af715f354564a3d436dfa27da696",
+      "source": "runs/48944217610-1/interactive-portable-811-combined.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-grace.jsonl.gz": {
+      "sha256": "2b4860a652488b762badd1ab20b244fe4d2e736cf1bf8ee1d647c400b5a71ee5",
+      "source": "runs/48944217610-1/interactive-portable-811-grace.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-low.jsonl.gz": {
+      "sha256": "eaca6d1647423c9bbb2c075c0d35acd3b171394a60233561ec8a7382220fd138",
+      "source": "runs/48944217610-1/interactive-portable-811-low.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-manifest.jsonl.gz": {
+      "sha256": "0b30d5a2cdc8e5c08b75e361393a30a3fd999ee865b54573d76b670af9d01d4e",
+      "source": "runs/48944217610-1/interactive-portable-811-manifest.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-oracle.jsonl.gz": {
+      "sha256": "e0512b6f743a70d1d9f77ab6f6d2242571fd000ab5efc610ea35978a290c59a6",
+      "source": "runs/48944217610-1/interactive-portable-811-oracle.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-prefix.jsonl.gz": {
+      "sha256": "124560f95d1537f2b441dc506fef940b6b7f8f207e218ba9e0a367384cc5a8ac",
+      "source": "runs/48944217610-1/interactive-portable-811-prefix.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-small.jsonl.gz": {
+      "sha256": "070132f9225c4c8e52169252fcb00571f200b2f1be38f82c7afb54048e557d04",
+      "source": "runs/48944217610-1/interactive-portable-811-small.jsonl.gz"
+    },
+    "interactive/interactive-portable-811-stream.jsonl.gz": {
+      "sha256": "ce5df6843c6d6d7a91c6bfccc8f961b7d69252bc99487d987cc439d624cf9c24",
+      "source": "runs/48944217610-1/interactive-portable-811-stream.jsonl.gz"
+    },
+    "liveindex.webm": {
+      "sha256": "06142d5db71127084f2e0bb1b44bee81b2dc37905ebccf6331cf76b3c2e750db",
+      "source": "runs/48950084979-1/liveindex.webm"
+    },
+    "memory/mixed-portable-731-delta.jsonl.gz": {
+      "sha256": "570c9944fb3a3bc74c88474911f347f12dfd0771d98f4881612944d037147ad2",
+      "source": "runs/48942736652-1/mixed-portable-731-delta.jsonl.gz"
+    },
+    "memory/mixed-portable-731-faiss-sq8.jsonl.gz": {
+      "sha256": "e9f6ceddee928ae3b1164d7fc608efb5326720dcfc258c18f4ae688144420208",
+      "source": "runs/48942736652-1/mixed-portable-731-faiss-sq8.jsonl.gz"
+    },
+    "memory/mixed-portable-731-hnswlib.jsonl.gz": {
+      "sha256": "9fdc0453527fb58d92c20e6cced537019a41af22fdd1e44a5383d887b51307ad",
+      "source": "runs/48942736652-1/mixed-portable-731-hnswlib.jsonl.gz"
+    },
+    "memory/mixed-portable-731-hybrid.jsonl.gz": {
+      "sha256": "526ebe147d1dd6a3aa7f4741f0cbe9305ec75766f3d91b835ac1c1152779ce91",
+      "source": "runs/48942736652-1/mixed-portable-731-hybrid.jsonl.gz"
+    },
+    "memory/mixed-portable-731-leann-cache.jsonl.gz": {
+      "sha256": "dd75c0541c7a71909be1ca7558f92f544fd75a584b5797633db0122ebb2b9b67",
+      "source": "runs/48942736652-1/mixed-portable-731-leann-cache.jsonl.gz"
+    },
+    "memory/mixed-portable-731-leann-compact.jsonl.gz": {
+      "sha256": "671adfbbf33a55240d8ee7db060c3c1fb4cfb2b4f8ad2d15080e53e325d322a6",
+      "source": "runs/48942736652-1/mixed-portable-731-leann-compact.jsonl.gz"
+    },
+    "memory/mixed-portable-731-leann-pruned.jsonl.gz": {
+      "sha256": "7349598b6635bf2ecadd0b5faacf53b0168d329f63c1c95ddc4a734c5a158881",
+      "source": "runs/48942736652-1/mixed-portable-731-leann-pruned.jsonl.gz"
+    },
+    "memory/mixed-portable-731-leann-stored.jsonl.gz": {
+      "sha256": "5ad22b9ce42a9a426727a34c0f2dcffe7c0e5f46c82ba024137d0773e150babd",
+      "source": "runs/48942736652-1/mixed-portable-731-leann-stored.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live-hybrid.jsonl.gz": {
+      "sha256": "092638995a9372760df156ccefe8481ebae9d175c8f43e309043eab6e2267afb",
+      "source": "runs/48942736652-1/mixed-portable-731-live-hybrid.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live-lru.jsonl.gz": {
+      "sha256": "698c1320c5236c12f79774bb8889bfe3cca545643332644dd75c08629a7b9b5f",
+      "source": "runs/48942736652-1/mixed-portable-731-live-lru.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live-packed.jsonl.gz": {
+      "sha256": "87d2fea5963bb0ab29786104b62fd5a68f59539754560aaeccea793d64a673b0",
+      "source": "runs/48942736652-1/mixed-portable-731-live-packed.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live-recompute.jsonl.gz": {
+      "sha256": "8ed6f64a2663876d5f4734344d21e857aafb7e0c65a8621c74e92570fcad8e73",
+      "source": "runs/48942736652-1/mixed-portable-731-live-recompute.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live-rerank.jsonl.gz": {
+      "sha256": "7ba4f5e5c0b2487029c9ce914302bec04b58caf08d7a9b3153d6c5f4a996eb8b",
+      "source": "runs/48942736652-1/mixed-portable-731-live-rerank.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live-retain.jsonl.gz": {
+      "sha256": "a316c98f85ef3a55d0e8c8fa09e4c0fe5e9f0182c4f4e41b98ad457b566c9bcb",
+      "source": "runs/48942736652-1/mixed-portable-731-live-retain.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live4.jsonl.gz": {
+      "sha256": "ea63d7b33931991940ea81b3301dd2d2000baf1479ce6229280164d85b7c7fec",
+      "source": "runs/48942736652-1/mixed-portable-731-live4.jsonl.gz"
+    },
+    "memory/mixed-portable-731-live8.jsonl.gz": {
+      "sha256": "68034cffe9db7536601b894f34dbbe7b123412fbf148a597014f88f81cf1d683",
+      "source": "runs/48942736652-1/mixed-portable-731-live8.jsonl.gz"
+    },
+    "memory/mixed-portable-731-manifest.jsonl.gz": {
+      "sha256": "a413cd725a01093fc727d3ebc47f93a3c41a244cd2816f4c98ca7335bdc05c9f",
+      "source": "runs/48942736652-1/mixed-portable-731-manifest.jsonl.gz"
+    },
+    "memory/mixed-portable-731-oracle.jsonl.gz": {
+      "sha256": "67aaf85098f15fbbf035c2cc1744670c863327bed1eaa1698dcb288a62faece1",
+      "source": "runs/48942736652-1/mixed-portable-731-oracle.jsonl.gz"
+    },
+    "memory/models-731.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48942736652-1/models-731.json"
+    },
+    "memory/neural-minilm-731-delta.jsonl.gz": {
+      "sha256": "ba92829324e62faf0cfc6ab1e32d0a4a92627603706c9af7a1c52c71c622cbf1",
+      "source": "runs/48942736652-1/neural-minilm-731-delta.jsonl.gz"
+    },
+    "memory/neural-minilm-731-faiss-sq8.jsonl.gz": {
+      "sha256": "cdd3e1c1490e8e6f985ac720add922fb11323e6e5b96dbe646eb6ab7cffcd99e",
+      "source": "runs/48942736652-1/neural-minilm-731-faiss-sq8.jsonl.gz"
+    },
+    "memory/neural-minilm-731-hnswlib.jsonl.gz": {
+      "sha256": "ce1c227aebddd3ff50bdea745563f3f5b146119aa7e07cd35bea89537de2e29a",
+      "source": "runs/48942736652-1/neural-minilm-731-hnswlib.jsonl.gz"
+    },
+    "memory/neural-minilm-731-hybrid.jsonl.gz": {
+      "sha256": "1c7b6c63881893dfa3704dfa34bb15d659c6de23bff943cb59d4badffacc4fcc",
+      "source": "runs/48942736652-1/neural-minilm-731-hybrid.jsonl.gz"
+    },
+    "memory/neural-minilm-731-leann-cache.jsonl.gz": {
+      "sha256": "0e5dce6578f2745423b02e91d12c638f5d2b12160bba13c725d833c73279c603",
+      "source": "runs/48942736652-1/neural-minilm-731-leann-cache.jsonl.gz"
+    },
+    "memory/neural-minilm-731-leann-compact.jsonl.gz": {
+      "sha256": "4279d067994460454d60bae798704846993d29a67417124574e41eaa92f77f59",
+      "source": "runs/48942736652-1/neural-minilm-731-leann-compact.jsonl.gz"
+    },
+    "memory/neural-minilm-731-leann-pruned.jsonl.gz": {
+      "sha256": "f72b1b7c77ce49f73df3f480b10de0de4c479ef5dca792ea53562fe14efced03",
+      "source": "runs/48942736652-1/neural-minilm-731-leann-pruned.jsonl.gz"
+    },
+    "memory/neural-minilm-731-leann-stored.jsonl.gz": {
+      "sha256": "8bf9cd9e11f0ee31744fe0c61b61b72fbb3159e40c2088cb94fb53abcc6c5cfb",
+      "source": "runs/48942736652-1/neural-minilm-731-leann-stored.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live-hybrid.jsonl.gz": {
+      "sha256": "1e905268417f27caaf601778cc1b80dbe94a60e0b396f32de2fb62f83fbaf6ae",
+      "source": "runs/48942736652-1/neural-minilm-731-live-hybrid.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live-lru.jsonl.gz": {
+      "sha256": "aa46c0bed6991bde8a21816b8890b45aa8fe5d76425229d7791cc2f662903b1f",
+      "source": "runs/48942736652-1/neural-minilm-731-live-lru.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live-packed.jsonl.gz": {
+      "sha256": "089f4620c0201d504d8f97a5eedd522e265e3db31a816966ce966f2eba7142be",
+      "source": "runs/48942736652-1/neural-minilm-731-live-packed.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live-recompute.jsonl.gz": {
+      "sha256": "ecf962a49ee8f5bb3583815241c49b361be4713f053863b6ede3e91bc60a583e",
+      "source": "runs/48942736652-1/neural-minilm-731-live-recompute.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live-rerank.jsonl.gz": {
+      "sha256": "a6045630b1805c9efe3c3553bcd1999ae6cda5de0fce6aaa4d2ba5b606f7327f",
+      "source": "runs/48942736652-1/neural-minilm-731-live-rerank.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live-retain.jsonl.gz": {
+      "sha256": "dd2a484778129a752a70b7343fe3826ec422190e64865eb140be6f602d2c08e9",
+      "source": "runs/48942736652-1/neural-minilm-731-live-retain.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live4.jsonl.gz": {
+      "sha256": "76566bc16b0ae7b1f37a990a2e140e9d27738dcefb18d387b5d271df0c9cc882",
+      "source": "runs/48942736652-1/neural-minilm-731-live4.jsonl.gz"
+    },
+    "memory/neural-minilm-731-live8.jsonl.gz": {
+      "sha256": "c605da2bb081a6247e90710a4480954da3821a877b46d9ae20b1422225e8debc",
+      "source": "runs/48942736652-1/neural-minilm-731-live8.jsonl.gz"
+    },
+    "memory/neural-minilm-731-manifest.jsonl.gz": {
+      "sha256": "70219fcaaca8586679bad3ac64595f961398ceb7253ba47362019a71835463fb",
+      "source": "runs/48942736652-1/neural-minilm-731-manifest.jsonl.gz"
+    },
+    "memory/neural-minilm-731-oracle.jsonl.gz": {
+      "sha256": "8022d6ffcf5304c4222f7173a17e5a656f421bf48c421ef8768aea8342bc1cd8",
+      "source": "runs/48942736652-1/neural-minilm-731-oracle.jsonl.gz"
+    },
+    "memory/scale-portable-4831-delta.jsonl.gz": {
+      "sha256": "23e1dda244066cb052aff9d4689dd9e6454afe22334f54943934c71d8ff8649e",
+      "source": "runs/48942736652-1/scale-portable-4831-delta.jsonl.gz"
+    },
+    "memory/scale-portable-4831-faiss-sq8.jsonl.gz": {
+      "sha256": "3e1833f2a192e4235460056071bc8c3e2e35654f37760ebf9bb4f6389ec287c2",
+      "source": "runs/48942736652-1/scale-portable-4831-faiss-sq8.jsonl.gz"
+    },
+    "memory/scale-portable-4831-hnswlib.jsonl.gz": {
+      "sha256": "298c6fe9c8949591dbc4ec5d544df9230ed16158ea9b16c0aedd66c52c764814",
+      "source": "runs/48942736652-1/scale-portable-4831-hnswlib.jsonl.gz"
+    },
+    "memory/scale-portable-4831-hybrid.jsonl.gz": {
+      "sha256": "21b6bd07c4cca426a885a07c27c996b8ec667da5fc184c4173a86fa3d2b08ee8",
+      "source": "runs/48942736652-1/scale-portable-4831-hybrid.jsonl.gz"
+    },
+    "memory/scale-portable-4831-leann-cache.jsonl.gz": {
+      "sha256": "1b09a188a2e2508a4a112f09a547c196337ce45e666a5a3af729412c7d858e87",
+      "source": "runs/48942736652-1/scale-portable-4831-leann-cache.jsonl.gz"
+    },
+    "memory/scale-portable-4831-leann-compact.jsonl.gz": {
+      "sha256": "3d32ec6e78b668dfd07373d3f3c8054920af462ea42d97880ae01c3d6d43ad23",
+      "source": "runs/48942736652-1/scale-portable-4831-leann-compact.jsonl.gz"
+    },
+    "memory/scale-portable-4831-leann-pruned.jsonl.gz": {
+      "sha256": "f3812ee29e48232812cd6d63b71b5dd6371a5e6b52a35e36f4c7dff550168ba9",
+      "source": "runs/48942736652-1/scale-portable-4831-leann-pruned.jsonl.gz"
+    },
+    "memory/scale-portable-4831-leann-stored.jsonl.gz": {
+      "sha256": "c1acc8459d39abda489c5d8e046f2fdf58687dac8f08951d984be3311dbd50ce",
+      "source": "runs/48942736652-1/scale-portable-4831-leann-stored.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live-hybrid.jsonl.gz": {
+      "sha256": "4a30b9971852d518336fa6fc923e4104ea26e9709ede9f88ae9ae9c35139204c",
+      "source": "runs/48942736652-1/scale-portable-4831-live-hybrid.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live-lru.jsonl.gz": {
+      "sha256": "23bbabb3874944dc29888d94ca6bc53c5e1e269c25051b9f2678dd95cb48fd08",
+      "source": "runs/48942736652-1/scale-portable-4831-live-lru.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live-packed.jsonl.gz": {
+      "sha256": "4f9e86fa6354e223c4271f3b0857b883244d129ebf3e022c66d3686137c94538",
+      "source": "runs/48942736652-1/scale-portable-4831-live-packed.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live-recompute.jsonl.gz": {
+      "sha256": "605a7839135eddea360276a7e2bd5b301d9b135b50ea242f2a4258259c5bc09a",
+      "source": "runs/48942736652-1/scale-portable-4831-live-recompute.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live-rerank.jsonl.gz": {
+      "sha256": "0c7db35bc1f094a200ac49cf1f595d719c1b8901dab17d1ffdd6c2db0092a9f8",
+      "source": "runs/48942736652-1/scale-portable-4831-live-rerank.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live-retain.jsonl.gz": {
+      "sha256": "326fc7b89600188b918c884e2a5d77811bc1fba77d4d69e11ee97db4908feced",
+      "source": "runs/48942736652-1/scale-portable-4831-live-retain.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live4.jsonl.gz": {
+      "sha256": "a6f5608ef837d5ea0cbd65b3ab89cf6a632fabc12483b03e79b35b33cded5f31",
+      "source": "runs/48942736652-1/scale-portable-4831-live4.jsonl.gz"
+    },
+    "memory/scale-portable-4831-live8.jsonl.gz": {
+      "sha256": "0d3665644639a2106d1f472802690eccf6364a42bba797af43b2c142eb57c5c0",
+      "source": "runs/48942736652-1/scale-portable-4831-live8.jsonl.gz"
+    },
+    "memory/scale-portable-4831-manifest.jsonl.gz": {
+      "sha256": "f0d3a4b3e2c2f76eb0a7c0f5aad64e3559cf560cc0d2159c763215310157f98b",
+      "source": "runs/48942736652-1/scale-portable-4831-manifest.jsonl.gz"
+    },
+    "memory/scale-portable-4831-oracle.jsonl.gz": {
+      "sha256": "7acce563b105a3a0ded5fa41b9ed9e0a72be36f42df93d793cf883baa3ef6148",
+      "source": "runs/48942736652-1/scale-portable-4831-oracle.jsonl.gz"
+    },
+    "pacing/models-2311.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48949828238-1/models-2311.json"
+    },
+    "pacing/models-3511.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48949828238-1/models-3511.json"
+    },
+    "pacing/models-5801.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48949828238-1/models-5801.json"
+    },
+    "pacing/pacing-minilm-2311-hybrid-1.jsonl.gz": {
+      "sha256": "d99a295a4e8c146bf816af0a5b3c4935c3414772a78d3eb000660cd45caa87de",
+      "source": "runs/48949828238-1/pacing-minilm-2311-hybrid-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-2311-hybrid-32.jsonl.gz": {
+      "sha256": "cd99fbe001395e7b1ac8b36836150c4dc27d1f9ad05316eb728eb7bedb03146a",
+      "source": "runs/48949828238-1/pacing-minilm-2311-hybrid-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-2311-manifest.jsonl.gz": {
+      "sha256": "d93499dc1dae78f0df28f43eaa1b4a54e5fac077de7d4436b10f58ff6a15f8b7",
+      "source": "runs/48949828238-1/pacing-minilm-2311-manifest.jsonl.gz"
+    },
+    "pacing/pacing-minilm-2311-oracle.jsonl.gz": {
+      "sha256": "f957c224af1e054bd544953c7b474f2e91dfc361c3e9b5e55a52a1435b497994",
+      "source": "runs/48949828238-1/pacing-minilm-2311-oracle.jsonl.gz"
+    },
+    "pacing/pacing-minilm-2311-retain-1.jsonl.gz": {
+      "sha256": "1411eb679f030867c61188c708fd8f244a16781bda861bcea0ea7c52b5819662",
+      "source": "runs/48949828238-1/pacing-minilm-2311-retain-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-2311-retain-32.jsonl.gz": {
+      "sha256": "ec1b8d74eb104b0c757a494f6e1bf221858560aa431992c7f15aee7db9517ca2",
+      "source": "runs/48949828238-1/pacing-minilm-2311-retain-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-2311-semantic-1.jsonl.gz": {
+      "sha256": "358790a5620252200f49a04c3d755843e573aa8bd9aad6f575ac2efef303665c",
+      "source": "runs/48949828238-1/pacing-minilm-2311-semantic-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-2311-semantic-32.jsonl.gz": {
+      "sha256": "9f45c87d9f1f8a81a1638619f783c03826d9d6e9ffa374543006064a7d53668a",
+      "source": "runs/48949828238-1/pacing-minilm-2311-semantic-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-hybrid-1.jsonl.gz": {
+      "sha256": "2031f354c23ee04c39150ab75bd57b413844a7623ae04b90a0b3722398391892",
+      "source": "runs/48949828238-1/pacing-minilm-3511-hybrid-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-hybrid-32.jsonl.gz": {
+      "sha256": "3cf5a51465732b68057ebbdc222b6872c91d2d5478416b05db4093a7d564ee2c",
+      "source": "runs/48949828238-1/pacing-minilm-3511-hybrid-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-manifest.jsonl.gz": {
+      "sha256": "2270cb2db6308c47f088461575953256cc8ab804d1f05f5e120ad5fdc8a83dd6",
+      "source": "runs/48949828238-1/pacing-minilm-3511-manifest.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-oracle.jsonl.gz": {
+      "sha256": "c420dda06953df365508972dd0ff46d336b5ddcc77ff89790068027514970db8",
+      "source": "runs/48949828238-1/pacing-minilm-3511-oracle.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-retain-1.jsonl.gz": {
+      "sha256": "cfbf1d5af406d9a37125c9b1a913be29ffbbdf64264ce0ea9ad765f6793d288d",
+      "source": "runs/48949828238-1/pacing-minilm-3511-retain-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-retain-32.jsonl.gz": {
+      "sha256": "b94af51804b1547af12698f2c81c377ce20b74f6086e4a0d2253e80cbc2dd596",
+      "source": "runs/48949828238-1/pacing-minilm-3511-retain-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-semantic-1.jsonl.gz": {
+      "sha256": "49e43095eb5e6cf339accc7b91e62bc5c3096b12a9344b539b0fc6ee06c03726",
+      "source": "runs/48949828238-1/pacing-minilm-3511-semantic-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-3511-semantic-32.jsonl.gz": {
+      "sha256": "18b251a73eef63f94be8f4ae92d39316a3851234fccbfedb7cc1856caab719e9",
+      "source": "runs/48949828238-1/pacing-minilm-3511-semantic-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-hybrid-1.jsonl.gz": {
+      "sha256": "22c670a839b0d4e4ffd1bf3313c073bb3932e2c4f69bab49a1ad29c23a76a461",
+      "source": "runs/48949828238-1/pacing-minilm-5801-hybrid-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-hybrid-32.jsonl.gz": {
+      "sha256": "bf4415fd3a9a3ec7931157c8d947b0d59b187e1f1259c7b51fd53f789302ff16",
+      "source": "runs/48949828238-1/pacing-minilm-5801-hybrid-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-manifest.jsonl.gz": {
+      "sha256": "340cb42426a8bde3f98fa5f8249f37071665bb4eba36de09909de01efd6e89af",
+      "source": "runs/48949828238-1/pacing-minilm-5801-manifest.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-oracle.jsonl.gz": {
+      "sha256": "dce8263af52cda7119ffa7f58b2790f851be89b180fe5948af132ae5a774f64a",
+      "source": "runs/48949828238-1/pacing-minilm-5801-oracle.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-retain-1.jsonl.gz": {
+      "sha256": "c0d0de6941b3ed84e28a77f1c2661b8e0509fe93f3113089ef272dc855f35900",
+      "source": "runs/48949828238-1/pacing-minilm-5801-retain-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-retain-32.jsonl.gz": {
+      "sha256": "b1d7c6a1b979eb4e5f6b3abbfffe1c29d8056a0be6f4a192655829ffe8a2f76e",
+      "source": "runs/48949828238-1/pacing-minilm-5801-retain-32.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-semantic-1.jsonl.gz": {
+      "sha256": "43440116cd5d0c00572ebaf797e9d0028b6fc0ed3d16dd67f90248ef589c4c30",
+      "source": "runs/48949828238-1/pacing-minilm-5801-semantic-1.jsonl.gz"
+    },
+    "pacing/pacing-minilm-5801-semantic-32.jsonl.gz": {
+      "sha256": "13fff257880ef9e85dd29c37ce748bedee63b8b2bb70097dacaf74e4e03c1815",
+      "source": "runs/48949828238-1/pacing-minilm-5801-semantic-32.jsonl.gz"
+    },
+    "questions/models-1229.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48945526132-1/models-1229.json"
+    },
+    "questions/models-3299.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48945526132-1/models-3299.json"
+    },
+    "questions/models-479.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48945526132-1/models-479.json"
+    },
+    "questions/questions-minilm-1229-delta.jsonl.gz": {
+      "sha256": "e1944128e4cb1d4e292fa3ed3072201a469d2eb19bd420d56a0caa0b75bba9be",
+      "source": "runs/48945526132-1/questions-minilm-1229-delta.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-faiss-sq8.jsonl.gz": {
+      "sha256": "9abea47d5226437c94cb5e89bfef10742415e5b3eb636a8b047490f17615c3ee",
+      "source": "runs/48945526132-1/questions-minilm-1229-faiss-sq8.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-hnswlib.jsonl.gz": {
+      "sha256": "723974922da8f57453595572d12828c92e5d713e24e382034136ae4ffd997afb",
+      "source": "runs/48945526132-1/questions-minilm-1229-hnswlib.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-hybrid.jsonl.gz": {
+      "sha256": "6ef43969dc604e9eeb0ba4e2a132413af862c0d7d981145d310c1350a9e19367",
+      "source": "runs/48945526132-1/questions-minilm-1229-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-leann-cache.jsonl.gz": {
+      "sha256": "4d250afbefc7b56581b315b57f1dbded7b74c85ebbfec30fac4b5d121dc95ab1",
+      "source": "runs/48945526132-1/questions-minilm-1229-leann-cache.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-leann-compact.jsonl.gz": {
+      "sha256": "d9a84256465521ae152cb98cd4659da2be389d18c4caa0a57fe509e98365c853",
+      "source": "runs/48945526132-1/questions-minilm-1229-leann-compact.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-leann-pruned.jsonl.gz": {
+      "sha256": "c9afece7e4b4856774613e68c3b85d72f960edcf77d7cb82fe754a67e407f16b",
+      "source": "runs/48945526132-1/questions-minilm-1229-leann-pruned.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-leann-stored.jsonl.gz": {
+      "sha256": "1bc0940a8ebb0a38d69dbf2cbf93daab3f6852cd1209646c76dd4769b59aa226",
+      "source": "runs/48945526132-1/questions-minilm-1229-leann-stored.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live-hybrid.jsonl.gz": {
+      "sha256": "dc147d5b4cf462f9a21ec1186dd18b2df96f348be6d10f699305b53b82d31d1a",
+      "source": "runs/48945526132-1/questions-minilm-1229-live-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live-lru.jsonl.gz": {
+      "sha256": "3740aa70976391ab88a57daeb2bb187b6790ca2e56fd63498109e012ef5a7d57",
+      "source": "runs/48945526132-1/questions-minilm-1229-live-lru.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live-packed.jsonl.gz": {
+      "sha256": "b0235f370749bd44ab7c04db8751889b8f14873400203613df06550096136308",
+      "source": "runs/48945526132-1/questions-minilm-1229-live-packed.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live-recompute.jsonl.gz": {
+      "sha256": "31305f8fde829de48018e37960bd12b0f0eaaf1577e7a5781c232bd44355f91d",
+      "source": "runs/48945526132-1/questions-minilm-1229-live-recompute.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live-rerank.jsonl.gz": {
+      "sha256": "40ff1809da4e66aa63264d7d0fbd2d072e5106bc774db4b6ec7ae15abc7169a0",
+      "source": "runs/48945526132-1/questions-minilm-1229-live-rerank.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live-retain.jsonl.gz": {
+      "sha256": "0e64450d14c595bf20d23452dd80d941f832803cfd8e6206d269b97cf11372ab",
+      "source": "runs/48945526132-1/questions-minilm-1229-live-retain.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live4.jsonl.gz": {
+      "sha256": "8a0428eaff6c1407f7ce43efea4ac742f70dad6a18a989672e0f5b3a8f5df091",
+      "source": "runs/48945526132-1/questions-minilm-1229-live4.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-live8.jsonl.gz": {
+      "sha256": "4ca6a6da0a492e037f8689efb7479d72bf60c3de916ae6fc180b9811bc02eb35",
+      "source": "runs/48945526132-1/questions-minilm-1229-live8.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-manifest.jsonl.gz": {
+      "sha256": "829fd3bae2db64a8ad75971bf63061eae61d543c3157a796071ceaa8589b5822",
+      "source": "runs/48945526132-1/questions-minilm-1229-manifest.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-oracle.jsonl.gz": {
+      "sha256": "44a8be9ed18edf7227e129e2fbb17c7fd65df57372dbe07ca64d597239f932d6",
+      "source": "runs/48945526132-1/questions-minilm-1229-oracle.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-release-hybrid.jsonl.gz": {
+      "sha256": "c2b4010042fddb647f968848ae898aafd2bb936e4f4b845d58a95e831f5d0c0f",
+      "source": "runs/48945526132-1/questions-minilm-1229-release-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-1229-release-semantic.jsonl.gz": {
+      "sha256": "f51084b7a0b023eb57bcc924db0de84b2bec1cdf15e4a302b59d56c3986999f3",
+      "source": "runs/48945526132-1/questions-minilm-1229-release-semantic.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-delta.jsonl.gz": {
+      "sha256": "ef93c59c8da26518f8cefa0fab65ab86e2be1544e5d7455d7b0a485c4353398f",
+      "source": "runs/48945526132-1/questions-minilm-3299-delta.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-faiss-sq8.jsonl.gz": {
+      "sha256": "339bca0788ccf5c190184e0f119de60b5e231821591c4d14eebd8b019205bc78",
+      "source": "runs/48945526132-1/questions-minilm-3299-faiss-sq8.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-hnswlib.jsonl.gz": {
+      "sha256": "c7f944d0a14f574367380d6d4484f4fdd3d41d5ca264dde336f2f8d03dd33949",
+      "source": "runs/48945526132-1/questions-minilm-3299-hnswlib.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-hybrid.jsonl.gz": {
+      "sha256": "142f12b2dad63ad07af9faed4128f7f6a85c92fa34b1fa81eb774eb604799828",
+      "source": "runs/48945526132-1/questions-minilm-3299-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-leann-cache.jsonl.gz": {
+      "sha256": "10067aa0a01fde6a008bbcb25d0e7cf2affd41c2606dbf2b8fada49d8767458d",
+      "source": "runs/48945526132-1/questions-minilm-3299-leann-cache.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-leann-compact.jsonl.gz": {
+      "sha256": "5c3a40c8e8fdc1003d6a2bb50cd2559dc74af87e7a9ed8880d779ffeed8d961c",
+      "source": "runs/48945526132-1/questions-minilm-3299-leann-compact.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-leann-pruned.jsonl.gz": {
+      "sha256": "a3ee797217134cc0dd18d1e8c04ef15d7d37a91a02c761cf2afaedd8cf214784",
+      "source": "runs/48945526132-1/questions-minilm-3299-leann-pruned.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-leann-stored.jsonl.gz": {
+      "sha256": "ecacc55064120626ff93e2e883203a29670cdcfe567dc1fa5b1f4d6ce0c0476d",
+      "source": "runs/48945526132-1/questions-minilm-3299-leann-stored.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live-hybrid.jsonl.gz": {
+      "sha256": "6752dc50bbbc315358572270c936c5751548b14f3b75176d7b464ecf6701c685",
+      "source": "runs/48945526132-1/questions-minilm-3299-live-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live-lru.jsonl.gz": {
+      "sha256": "7ccffeae0180e577ae3ace0a962befafb1d9042d44702bb3e1cafd5bf62cdc6c",
+      "source": "runs/48945526132-1/questions-minilm-3299-live-lru.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live-packed.jsonl.gz": {
+      "sha256": "7cc5bfbe6dbe5187885f9fc693f83e0b877f5cdf4d33fe88a898825d24aa8921",
+      "source": "runs/48945526132-1/questions-minilm-3299-live-packed.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live-recompute.jsonl.gz": {
+      "sha256": "bd02c55821e031aebd541de2c57a0d935652c95b337b73c8def26170051cd958",
+      "source": "runs/48945526132-1/questions-minilm-3299-live-recompute.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live-rerank.jsonl.gz": {
+      "sha256": "d4a78761165ac3030785fb64e7b6d049d6065233dcf657ec2cd9530c497995a0",
+      "source": "runs/48945526132-1/questions-minilm-3299-live-rerank.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live-retain.jsonl.gz": {
+      "sha256": "970c5a9149e9d56c2c8333cf4b795be1536d38acf9a787ce420e519fa331b1d7",
+      "source": "runs/48945526132-1/questions-minilm-3299-live-retain.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live4.jsonl.gz": {
+      "sha256": "feeecf746ec5a3bf5eafb91b67c9a19aba79e724c475eb8c38a0f7f5a92bfad4",
+      "source": "runs/48945526132-1/questions-minilm-3299-live4.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-live8.jsonl.gz": {
+      "sha256": "6c30a5f90409b11e9aa94e910b406d517ea4d31f53f38b0cb7555149a357911e",
+      "source": "runs/48945526132-1/questions-minilm-3299-live8.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-manifest.jsonl.gz": {
+      "sha256": "3e5428fdcaa0ccc35057d16607f03a18be578ec3c84199ba982aa169b978fd84",
+      "source": "runs/48945526132-1/questions-minilm-3299-manifest.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-oracle.jsonl.gz": {
+      "sha256": "e00565b0a7b552cf2b44a6d6645ddeff85da1fadc489b38781a13d275bf10831",
+      "source": "runs/48945526132-1/questions-minilm-3299-oracle.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-release-hybrid.jsonl.gz": {
+      "sha256": "f6635ba3f7f9a7890656a9de3c5370934b5c934f6b4074faeb25c7d3cbe16660",
+      "source": "runs/48945526132-1/questions-minilm-3299-release-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-3299-release-semantic.jsonl.gz": {
+      "sha256": "34bf2a48c08b48f9e9a36eacde79398176486f400cf3414f8ac6fe3c51e98e02",
+      "source": "runs/48945526132-1/questions-minilm-3299-release-semantic.jsonl.gz"
+    },
+    "questions/questions-minilm-479-delta.jsonl.gz": {
+      "sha256": "0b4d29729641fc0e40db17ff60fe5c8234ce324942dcfe1fe7a9f078ccbe849f",
+      "source": "runs/48945526132-1/questions-minilm-479-delta.jsonl.gz"
+    },
+    "questions/questions-minilm-479-faiss-sq8.jsonl.gz": {
+      "sha256": "ba88e7519e8676650fa3debacf298cfdefefba28e6e17c37a157efbb8476f658",
+      "source": "runs/48945526132-1/questions-minilm-479-faiss-sq8.jsonl.gz"
+    },
+    "questions/questions-minilm-479-hnswlib.jsonl.gz": {
+      "sha256": "cac35e54a85e8746c5ffce17b619a90799c22baee8506f049badc394d33bc986",
+      "source": "runs/48945526132-1/questions-minilm-479-hnswlib.jsonl.gz"
+    },
+    "questions/questions-minilm-479-hybrid.jsonl.gz": {
+      "sha256": "275d540255b2e44005b0f321195f6cf828be003a61eccbead411f8480d9c9801",
+      "source": "runs/48945526132-1/questions-minilm-479-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-479-leann-cache.jsonl.gz": {
+      "sha256": "f98365a7cdbb181bf6250ff3336a42b8c39ff20760bf2eb5af40172abbc6c693",
+      "source": "runs/48945526132-1/questions-minilm-479-leann-cache.jsonl.gz"
+    },
+    "questions/questions-minilm-479-leann-compact.jsonl.gz": {
+      "sha256": "703ec723c020dee373538787de104dcd5e427d5474b8df9351720b5dde9b8d8c",
+      "source": "runs/48945526132-1/questions-minilm-479-leann-compact.jsonl.gz"
+    },
+    "questions/questions-minilm-479-leann-pruned.jsonl.gz": {
+      "sha256": "591c974abf742953ddbfa0291eecedcdd882df69f7958b81e8ca7c206dad5fdb",
+      "source": "runs/48945526132-1/questions-minilm-479-leann-pruned.jsonl.gz"
+    },
+    "questions/questions-minilm-479-leann-stored.jsonl.gz": {
+      "sha256": "9c347d383fba3c11b871ab79988a70402b5cc70402083bc4bb0b8ed970c8e5fa",
+      "source": "runs/48945526132-1/questions-minilm-479-leann-stored.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live-hybrid.jsonl.gz": {
+      "sha256": "7cebf4bc19757eac264bd1d3d3737986490d06a3886b1ccb6c5733d16fcc0118",
+      "source": "runs/48945526132-1/questions-minilm-479-live-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live-lru.jsonl.gz": {
+      "sha256": "929ec7a50506825ed6e2d2c98758ec92ae57b7d1b6d1a0e070f66727f146f183",
+      "source": "runs/48945526132-1/questions-minilm-479-live-lru.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live-packed.jsonl.gz": {
+      "sha256": "95bc041e5569444ba4477178dfa1f5d8852822585d4b17beca8e30478de80e80",
+      "source": "runs/48945526132-1/questions-minilm-479-live-packed.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live-recompute.jsonl.gz": {
+      "sha256": "0e059d0cb1e71cb6d6afe2125db383ef93ac1d2bec7f0f373a89c8552d6b9c05",
+      "source": "runs/48945526132-1/questions-minilm-479-live-recompute.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live-rerank.jsonl.gz": {
+      "sha256": "5ef246c33bcc6488eafe04953415955ab0e821cbea97fb40367905b8c1b6118f",
+      "source": "runs/48945526132-1/questions-minilm-479-live-rerank.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live-retain.jsonl.gz": {
+      "sha256": "2918238858380855d05f9dedfce8729f9b37a2c13e2e30d12b60e0ec56c900bd",
+      "source": "runs/48945526132-1/questions-minilm-479-live-retain.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live4.jsonl.gz": {
+      "sha256": "5534f38d63661c3c1a70f9923c0668d455ce1edcd8e53fca5a15b46843313d20",
+      "source": "runs/48945526132-1/questions-minilm-479-live4.jsonl.gz"
+    },
+    "questions/questions-minilm-479-live8.jsonl.gz": {
+      "sha256": "933bd287699d76717c4179b5be0f143bb9bafc1306f517762b222c0d381ff65c",
+      "source": "runs/48945526132-1/questions-minilm-479-live8.jsonl.gz"
+    },
+    "questions/questions-minilm-479-manifest.jsonl.gz": {
+      "sha256": "22139089bd07444344999a2da8703577a6af19fc5c3da56fd2c5ba1996e03fcd",
+      "source": "runs/48945526132-1/questions-minilm-479-manifest.jsonl.gz"
+    },
+    "questions/questions-minilm-479-oracle.jsonl.gz": {
+      "sha256": "2ed9cd43e2373ea642d1915bd0c509bc92b0cee7aa6ed6ad4781c6e7101fc578",
+      "source": "runs/48945526132-1/questions-minilm-479-oracle.jsonl.gz"
+    },
+    "questions/questions-minilm-479-release-hybrid.jsonl.gz": {
+      "sha256": "6a9f33792ac7acbd420068360dcd040938fe798bc79b55a8d4bb043134ab2d31",
+      "source": "runs/48945526132-1/questions-minilm-479-release-hybrid.jsonl.gz"
+    },
+    "questions/questions-minilm-479-release-semantic.jsonl.gz": {
+      "sha256": "fd7ad688dce8ed6704a9d1c4e685d6afc46097b61d1dbe7d6def8eb0b5ce9a23",
+      "source": "runs/48945526132-1/questions-minilm-479-release-semantic.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live-hybrid.jsonl.gz": {
+      "sha256": "96f76d3150f6d9b353e3bbb6fc34cb9e54e9d340744bfa660e6fb2a5de5fc7a4",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live-hybrid.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live-lru.jsonl.gz": {
+      "sha256": "b3e266895ffb75bc68a4bfa6c1e362b50e0006514011adc07957b5a3093e763c",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live-lru.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live-packed.jsonl.gz": {
+      "sha256": "bd13c153241dfaad72606f4128272f4f6c2bb50a164c942dcb61a07ab6b06657",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live-packed.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live-recompute.jsonl.gz": {
+      "sha256": "0f2ad734a1345f620abe76b90d1735087a37ac2b200435e8bd247e82fba53c0d",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live-recompute.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live-rerank.jsonl.gz": {
+      "sha256": "786dd843643d38d7889c609199255674013b0e5e55013d6f61267df9950b2cfc",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live-rerank.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live-retain.jsonl.gz": {
+      "sha256": "d9dc1c6548a4385634a1e8202e7af3fbf4343fed71ac21c7adc3a9b2249bad2c",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live-retain.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live4.jsonl.gz": {
+      "sha256": "530ce123c78b5fda2607c8dce07c30e943e9244eca00bec37ed30ea28e12219e",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live4.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-live8.jsonl.gz": {
+      "sha256": "860368b7e3af007fa40aac154643e9ab51fc62a0e6b38f8a60e222faefc69ea0",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-live8.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-manifest.jsonl.gz": {
+      "sha256": "bed88ea7157960e6d7a23b105b2a2e38e8f0ab1f64e2229380e84475e60a303f",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-manifest.jsonl.gz"
+    },
+    "replay/mac-mixed/mixed-portable-731-oracle.jsonl.gz": {
+      "sha256": "bab13fb10fc28f0945ceb21fbd4c4acf02c77b5ad468f536b518cd9c7943767a",
+      "source": "runs/mac-portable-ba75465-1/mixed-portable-731-oracle.jsonl.gz"
+    },
+    "replay/mac-neural/apple.json": {
+      "sha256": "3be5e7dfc0ffe8d0a51e13511b047b026fc0bfd980abd843cbfb2fa4ff33faa5",
+      "source": "runs/48944594518-1/apple.json"
+    },
+    "replay/mac-neural/neural-apple-731-live-hybrid.jsonl.gz": {
+      "sha256": "f6c02910dc170dcde11f8a97f0317c87ee0c27d0cccb6205fade0d0e28d724e1",
+      "source": "runs/48944594518-1/neural-apple-731-live-hybrid.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-live-lru.jsonl.gz": {
+      "sha256": "e2a08ca0f69222dc297e6eac1d3602de3d0fab3bdf499d4df2671bd6f7a684fb",
+      "source": "runs/48944594518-1/neural-apple-731-live-lru.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-live-packed.jsonl.gz": {
+      "sha256": "31a70e48629cd4c8e2838b41e1e77e80f7eef5d0098f698bd55969d98f8eca96",
+      "source": "runs/48944594518-1/neural-apple-731-live-packed.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-live-recompute.jsonl.gz": {
+      "sha256": "87b70ff947b83130886e7c2338f9a6524e647a3a820e818308d7b432ef616c54",
+      "source": "runs/48944594518-1/neural-apple-731-live-recompute.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-live-rerank.jsonl.gz": {
+      "sha256": "880154ff295bac5de8472249a0b5415718186178aef803859ee8df778969ab71",
+      "source": "runs/48944594518-1/neural-apple-731-live-rerank.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-live-retain.jsonl.gz": {
+      "sha256": "e6216f9ca7add37f9db40ccb8384ddf386e487ce5ef4fcbf2bf1e1cf0fc41bbc",
+      "source": "runs/48944594518-1/neural-apple-731-live-retain.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-live4.jsonl.gz": {
+      "sha256": "4c2802fe3371c570e666b2e01d588a48a4828a70a996bccbe5974a5ae47971b1",
+      "source": "runs/48944594518-1/neural-apple-731-live4.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-live8.jsonl.gz": {
+      "sha256": "8469e75c499b7585091186ba49026e75b058fdb8cfebcc4a48a9ad14e4684e4b",
+      "source": "runs/48944594518-1/neural-apple-731-live8.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-manifest.jsonl.gz": {
+      "sha256": "23f6a9f849f62795037c1a982b2eaad43c9d995ff83005dd5695011af1fd5253",
+      "source": "runs/48944594518-1/neural-apple-731-manifest.jsonl.gz"
+    },
+    "replay/mac-neural/neural-apple-731-oracle.jsonl.gz": {
+      "sha256": "8febd928f7fd073bcd723a14cc60c9fc527f98fa451ffdf126cafae7c1e4ac1b",
+      "source": "runs/48944594518-1/neural-apple-731-oracle.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-delta.jsonl.gz": {
+      "sha256": "ae772a02b9c6cf18b57ac9ad56b61a5df1486b7465fbb49847be787eea8fbff9",
+      "source": "runs/48937507929-1/mixed-portable-1649-delta.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-faiss-sq8.jsonl.gz": {
+      "sha256": "e5cb3ecf556182a7695a0d5e2a8cf97c07ef78cf93e994aa8d12456cc990f86d",
+      "source": "runs/48937507929-1/mixed-portable-1649-faiss-sq8.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-hnswlib.jsonl.gz": {
+      "sha256": "0e66f51509cbd27efaf315afc465f3c5bf99553b332cc6d1866fa9a32795dcfc",
+      "source": "runs/48937507929-1/mixed-portable-1649-hnswlib.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-hybrid.jsonl.gz": {
+      "sha256": "45775debbb693a1a716948e08116abc31c0aae901ac45d541fdd4e3630fd819d",
+      "source": "runs/48937507929-1/mixed-portable-1649-hybrid.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-leann-cache.jsonl.gz": {
+      "sha256": "06d18debc6e70586d256441de02cd3d4aabd26c321ea9cbe0ad827393e9e464c",
+      "source": "runs/48937507929-1/mixed-portable-1649-leann-cache.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-leann-compact.jsonl.gz": {
+      "sha256": "770fef95a3f84bc81e0f3da24b572f31607e61ff30e8e9c2ef9bdf8bc4d0dd0e",
+      "source": "runs/48937507929-1/mixed-portable-1649-leann-compact.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-leann-pruned.jsonl.gz": {
+      "sha256": "631775925df8b3411d87a1bcd37844ced42ff4cbbd7c8866ddf3a6539043fdee",
+      "source": "runs/48937507929-1/mixed-portable-1649-leann-pruned.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-leann-stored.jsonl.gz": {
+      "sha256": "faa548d70b018a5d862a27b5677d92790e97394cd72cf605dfbc7636b2aaa5d3",
+      "source": "runs/48937507929-1/mixed-portable-1649-leann-stored.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live-hybrid.jsonl.gz": {
+      "sha256": "155490c01b90d5f9c3a87182da48b6af5f3025027afab8d7d454ed5ad5c59dc9",
+      "source": "runs/48937507929-1/mixed-portable-1649-live-hybrid.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live-lru.jsonl.gz": {
+      "sha256": "94ce5b3f6abe2b260624a602632c5280a0361ae0642e314350fdb867ddf38bd9",
+      "source": "runs/48937507929-1/mixed-portable-1649-live-lru.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live-packed.jsonl.gz": {
+      "sha256": "5747ac084660bb18d49ad11506b2defa16957e1b9200cc695d3578a654fc473b",
+      "source": "runs/48937507929-1/mixed-portable-1649-live-packed.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live-recompute.jsonl.gz": {
+      "sha256": "91cbe31a2a83286d1190bce05a88a60d6a7ada13cb80c15091e1c081a393a1af",
+      "source": "runs/48937507929-1/mixed-portable-1649-live-recompute.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live-rerank.jsonl.gz": {
+      "sha256": "361af92aec89d31a9bb22e1e14e19cd315691e6314d7597d0af06cdb9d0e45a2",
+      "source": "runs/48937507929-1/mixed-portable-1649-live-rerank.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live-retain.jsonl.gz": {
+      "sha256": "5f25edde554e6f6c236dd86905f7656ab07dcdd9249fbe9c21d3f45b9e9b8af4",
+      "source": "runs/48937507929-1/mixed-portable-1649-live-retain.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live4.jsonl.gz": {
+      "sha256": "2dcf000a4847c5f8261fb07c30546ff7884e446aeb90f892170caafe37f50238",
+      "source": "runs/48937507929-1/mixed-portable-1649-live4.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-live8.jsonl.gz": {
+      "sha256": "843d49885aa6c2df87163e7af08ce809dd0b29b0f20814eb5fbd32d6251a7c1f",
+      "source": "runs/48937507929-1/mixed-portable-1649-live8.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-manifest.jsonl.gz": {
+      "sha256": "8ddaae3d0909f2a3a4fd9aa82331ef9e6bec30744aa85894119b08754fe708df",
+      "source": "runs/48937507929-1/mixed-portable-1649-manifest.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-1649-oracle.jsonl.gz": {
+      "sha256": "7c97c5c46ab74330dcd8ad0be2c587987cadcf5a334f035ef1bc1693cff87eee",
+      "source": "runs/48937507929-1/mixed-portable-1649-oracle.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-delta.jsonl.gz": {
+      "sha256": "d951a9ab5ffe4066907f9301efdb52e022347a6d2a5984cf16a2ff9187eb6ffd",
+      "source": "runs/48937507929-1/mixed-portable-2729-delta.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-faiss-sq8.jsonl.gz": {
+      "sha256": "9f2cb73bde0ea166b1950565ee3cae921a9a9b14374409bf76c0d71d3f276f29",
+      "source": "runs/48937507929-1/mixed-portable-2729-faiss-sq8.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-hnswlib.jsonl.gz": {
+      "sha256": "6283298dd5358c356a111845db28d5f7c0ff80549f82b2bc0d53a1aa9d8da84b",
+      "source": "runs/48937507929-1/mixed-portable-2729-hnswlib.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-hybrid.jsonl.gz": {
+      "sha256": "55bb6e258e6ad850025bfbe97275aabd67f51eb9f07367b01a56657b84602cef",
+      "source": "runs/48937507929-1/mixed-portable-2729-hybrid.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-leann-cache.jsonl.gz": {
+      "sha256": "2e59febf3399b42665a00d57c6d3ed44e1f9594773053a6d0dc147829d81d0de",
+      "source": "runs/48937507929-1/mixed-portable-2729-leann-cache.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-leann-compact.jsonl.gz": {
+      "sha256": "ca969751946425a2e296c810e9628d4ec1a0881a90ede4f994d68be38268c903",
+      "source": "runs/48937507929-1/mixed-portable-2729-leann-compact.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-leann-pruned.jsonl.gz": {
+      "sha256": "492241aee5619a60c6341efef89f9becf25d34043e15540e12b49a4d0ea530a7",
+      "source": "runs/48937507929-1/mixed-portable-2729-leann-pruned.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-leann-stored.jsonl.gz": {
+      "sha256": "aa45c9af1b3fbccff4a6324fa3b5465d9dccb7d3932e6e0608a5d91e90e6c079",
+      "source": "runs/48937507929-1/mixed-portable-2729-leann-stored.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live-hybrid.jsonl.gz": {
+      "sha256": "cfa2f09faab10eccf6e1122bbc2e71d6450cd4b2d8f7dab15259ad02d0b9f700",
+      "source": "runs/48937507929-1/mixed-portable-2729-live-hybrid.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live-lru.jsonl.gz": {
+      "sha256": "c60a614f03e8c2819325628c666da3a4d0f878de04bad97b364c337f4ba904ab",
+      "source": "runs/48937507929-1/mixed-portable-2729-live-lru.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live-packed.jsonl.gz": {
+      "sha256": "1293e8391129889b68d206237e2ffab04db7f19e114981279adc6612a79e5f1e",
+      "source": "runs/48937507929-1/mixed-portable-2729-live-packed.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live-recompute.jsonl.gz": {
+      "sha256": "3ee0e52f2e8791566b77c04296400d607f14aa906c097e857e306fdd6ad2caa1",
+      "source": "runs/48937507929-1/mixed-portable-2729-live-recompute.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live-rerank.jsonl.gz": {
+      "sha256": "3132ae4a9b5782247c29f0c892d0db4fdb451e53a6de7cc95fa74189f4ea5022",
+      "source": "runs/48937507929-1/mixed-portable-2729-live-rerank.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live-retain.jsonl.gz": {
+      "sha256": "02a4b5e77777f42de11b7015844306a9345d1329d6755ed1016fada682286027",
+      "source": "runs/48937507929-1/mixed-portable-2729-live-retain.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live4.jsonl.gz": {
+      "sha256": "a431b0695d9a0f177cf6cd5d16508506b0efafa11ef64be7bf1fc8e4a13537d1",
+      "source": "runs/48937507929-1/mixed-portable-2729-live4.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-live8.jsonl.gz": {
+      "sha256": "7a8a0c76bcd823ce355a77b1293bd7437fed8c445e00f432843e7e7186c08f17",
+      "source": "runs/48937507929-1/mixed-portable-2729-live8.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-manifest.jsonl.gz": {
+      "sha256": "bac6a91a14c82c5393a558cfe4f125d5e2bd29883ee48bc31aa339ac9cd2aa11",
+      "source": "runs/48937507929-1/mixed-portable-2729-manifest.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-2729-oracle.jsonl.gz": {
+      "sha256": "33dd7542456f57d2080efb5708126059acd3947c1f22ecbaa72ddf3fcb52020a",
+      "source": "runs/48937507929-1/mixed-portable-2729-oracle.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-delta.jsonl.gz": {
+      "sha256": "b9802b4d52b83b9bd921c6829e017412d456b65bf91c5d7bbe8840bfc1139701",
+      "source": "runs/48937507929-1/mixed-portable-731-delta.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-faiss-sq8.jsonl.gz": {
+      "sha256": "df143e27a696236ca17ed460d9832cf2a10bc1c20a61dd355e94f3248a365133",
+      "source": "runs/48937507929-1/mixed-portable-731-faiss-sq8.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-hnswlib.jsonl.gz": {
+      "sha256": "46a923eefbb27e951989d53e061067f934635441f96b721f17c29e8687be8460",
+      "source": "runs/48937507929-1/mixed-portable-731-hnswlib.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-hybrid.jsonl.gz": {
+      "sha256": "2228ec1f1c5b6606a1ef97d1be46dc8623c947ec10910cb61e6cb5cbfe8ec63e",
+      "source": "runs/48937507929-1/mixed-portable-731-hybrid.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-leann-cache.jsonl.gz": {
+      "sha256": "6466c7e8e89a2078b4727906fb4c5bb33e3e3a679bac0042ad19442780813901",
+      "source": "runs/48937507929-1/mixed-portable-731-leann-cache.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-leann-compact.jsonl.gz": {
+      "sha256": "2521a21ffef4ac54b40958f61fb5d5262a270fb4e535e925fe5656bba2664398",
+      "source": "runs/48937507929-1/mixed-portable-731-leann-compact.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-leann-pruned.jsonl.gz": {
+      "sha256": "a309b0bae43bc958fe15a7cfb7ffa831cc6b15b1ae957e78bcd0770b3619983b",
+      "source": "runs/48937507929-1/mixed-portable-731-leann-pruned.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-leann-stored.jsonl.gz": {
+      "sha256": "1452ddda2a52476129571bbfd32d2ac991e6f833087640957a2c6809d5a97d57",
+      "source": "runs/48937507929-1/mixed-portable-731-leann-stored.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live-hybrid.jsonl.gz": {
+      "sha256": "052c66621660421a797d6a331f3b50845347fe248331efbe8df5f2a961536119",
+      "source": "runs/48937507929-1/mixed-portable-731-live-hybrid.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live-lru.jsonl.gz": {
+      "sha256": "8f3b6e3607751e12c2e3d5ed97989112f2a94ed5a0ffc948a9cf0386b169e8bd",
+      "source": "runs/48937507929-1/mixed-portable-731-live-lru.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live-packed.jsonl.gz": {
+      "sha256": "f66abe92b5019888c84fdb24346115dfb3a1e6c22e77e0bd1f8735493f66a542",
+      "source": "runs/48937507929-1/mixed-portable-731-live-packed.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live-recompute.jsonl.gz": {
+      "sha256": "6cd040e53ff0663b3a5c01b0a201d416c515249e0ee6e3da4e5eb9a1ce8c3f5f",
+      "source": "runs/48937507929-1/mixed-portable-731-live-recompute.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live-rerank.jsonl.gz": {
+      "sha256": "cbd5e3507fa2f824eb79c6a6d5678771c32b2c21f2b5122b90a48e95a99119f1",
+      "source": "runs/48937507929-1/mixed-portable-731-live-rerank.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live-retain.jsonl.gz": {
+      "sha256": "fe63cb22342876947806e5ee656fad12acb671cb35295208bfe3b4333cdc7efc",
+      "source": "runs/48937507929-1/mixed-portable-731-live-retain.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live4.jsonl.gz": {
+      "sha256": "5d1a7e6a0606681f6efae3e657f724c6960557fa2b99aae3f5ca7fdee47ec894",
+      "source": "runs/48937507929-1/mixed-portable-731-live4.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-live8.jsonl.gz": {
+      "sha256": "50a4a58705e796385fa17f899610e559fdc298ce34cb0d441b3ac2ae7ba4f69b",
+      "source": "runs/48937507929-1/mixed-portable-731-live8.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-manifest.jsonl.gz": {
+      "sha256": "ac0983b6d21bc423b463322fa78c8f3d367ab13a6ae0161795bb11433bde754c",
+      "source": "runs/48937507929-1/mixed-portable-731-manifest.jsonl.gz"
+    },
+    "replay/mixed/mixed-portable-731-oracle.jsonl.gz": {
+      "sha256": "89756d1208f5a166c8fcf745be74af82135895fd4c1b308cbf1aea2d6704c4f6",
+      "source": "runs/48937507929-1/mixed-portable-731-oracle.jsonl.gz"
+    },
+    "replay/neural/models-1649.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48937503341-1/models-1649.json"
+    },
+    "replay/neural/models-2729.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48937503341-1/models-2729.json"
+    },
+    "replay/neural/models-731.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48937503341-1/models-731.json"
+    },
+    "replay/neural/neural-minilm-1649-delta.jsonl.gz": {
+      "sha256": "8955ce9fbef8166d8f0088a7982d7c9e4d385ef5f1ee84b5f02980515f3978b0",
+      "source": "runs/48937503341-1/neural-minilm-1649-delta.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-faiss-sq8.jsonl.gz": {
+      "sha256": "36cef7045588f17e201395f4408441cbcf30a02dd5431586d509328447010502",
+      "source": "runs/48937503341-1/neural-minilm-1649-faiss-sq8.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-hnswlib.jsonl.gz": {
+      "sha256": "ae6b876fa0461ad206d0ca40b9ada7f6d035f2dbf678ef6732b150c7f642ca29",
+      "source": "runs/48937503341-1/neural-minilm-1649-hnswlib.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-hybrid.jsonl.gz": {
+      "sha256": "71d626e94cf902afcac48ddfb1ffd817340e4cb936a4064b452db19e10581089",
+      "source": "runs/48937503341-1/neural-minilm-1649-hybrid.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-leann-cache.jsonl.gz": {
+      "sha256": "5f049c238ac6dcaf5b30a0d310244eee88faea6be6b2c7a94c3294846b6c6cd3",
+      "source": "runs/48937503341-1/neural-minilm-1649-leann-cache.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-leann-compact.jsonl.gz": {
+      "sha256": "5f2c85ee12705a8de5dc80a1220bc1bc9dfe4654518e652ced4ff05520f502ea",
+      "source": "runs/48937503341-1/neural-minilm-1649-leann-compact.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-leann-pruned.jsonl.gz": {
+      "sha256": "a0dcd68903aeea03d8742a8f5492a15b6a5cd2f0722ad3e94935e26d6155551c",
+      "source": "runs/48937503341-1/neural-minilm-1649-leann-pruned.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-leann-stored.jsonl.gz": {
+      "sha256": "109bac9374f30bdf7abbd0dba7921fce4d90be32a42823fdca08df5e88ef0b97",
+      "source": "runs/48937503341-1/neural-minilm-1649-leann-stored.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live-hybrid.jsonl.gz": {
+      "sha256": "cda4a4f51c916d492ce1cbb4d5dfb7d6be44f7d0d7535fd226b3b44876db8f14",
+      "source": "runs/48937503341-1/neural-minilm-1649-live-hybrid.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live-lru.jsonl.gz": {
+      "sha256": "4a321d4c661920321d1c38be848e4b22fe802489251ccdd779e8116a6c23030b",
+      "source": "runs/48937503341-1/neural-minilm-1649-live-lru.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live-packed.jsonl.gz": {
+      "sha256": "91c34dcba42ffc02d9cb03fc64427725ece264586adf9e22161107ab8784982f",
+      "source": "runs/48937503341-1/neural-minilm-1649-live-packed.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live-recompute.jsonl.gz": {
+      "sha256": "c2d28e462c8a3ef3a3b609947d81cb12d8340f4a842c0b1d2e1c3cfe8c0d8d39",
+      "source": "runs/48937503341-1/neural-minilm-1649-live-recompute.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live-rerank.jsonl.gz": {
+      "sha256": "f0fec169c0bfc60b368012bc727f545fad6fce465b7f6d622b971f5e05c80cb3",
+      "source": "runs/48937503341-1/neural-minilm-1649-live-rerank.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live-retain.jsonl.gz": {
+      "sha256": "71230b427ab19f5e00c4568f0b334da877b2dbb7009b44f676829711f7d85cef",
+      "source": "runs/48937503341-1/neural-minilm-1649-live-retain.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live4.jsonl.gz": {
+      "sha256": "1c365fc5a900f2ccfda45b5c4feb49add26fa306af84a57a350e048a8e3b2cfe",
+      "source": "runs/48937503341-1/neural-minilm-1649-live4.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-live8.jsonl.gz": {
+      "sha256": "7ecd118e946ddc29fbcc606482310ea1767ebf6aa0dca82b3dbd81951be04361",
+      "source": "runs/48937503341-1/neural-minilm-1649-live8.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-manifest.jsonl.gz": {
+      "sha256": "fc60a74802b13e3224fdd28fc7da2ba18923e6f8d603d8168d7a68435e6c0a25",
+      "source": "runs/48937503341-1/neural-minilm-1649-manifest.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-1649-oracle.jsonl.gz": {
+      "sha256": "18069f5c59e81f9ab89bcb67c2b3cc1e86640970e4138a9cec66911f076b207a",
+      "source": "runs/48937503341-1/neural-minilm-1649-oracle.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-delta.jsonl.gz": {
+      "sha256": "214ed91e40f17cb86fc3cfe1d232b7d79ec61ddab07ccd7555eab09c1836ae4b",
+      "source": "runs/48937503341-1/neural-minilm-2729-delta.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-faiss-sq8.jsonl.gz": {
+      "sha256": "a0e837c723de4f3565a071624e72ef9972ed31810cb94ec6ba85a906cf29f631",
+      "source": "runs/48937503341-1/neural-minilm-2729-faiss-sq8.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-hnswlib.jsonl.gz": {
+      "sha256": "9b5bfdab7dfa0842ba46b6c91ed0073f4e963116a80e055dffc45d1a9ef93d5c",
+      "source": "runs/48937503341-1/neural-minilm-2729-hnswlib.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-hybrid.jsonl.gz": {
+      "sha256": "c982f3e055b324f7a6c2f931d19e39953b21fd19b1dffbac0b4d560b19ffa543",
+      "source": "runs/48937503341-1/neural-minilm-2729-hybrid.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-leann-cache.jsonl.gz": {
+      "sha256": "3aa5eae714d6a661d288679a420d001147842ca179ac7d1a7abd5b9b35ef3692",
+      "source": "runs/48937503341-1/neural-minilm-2729-leann-cache.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-leann-compact.jsonl.gz": {
+      "sha256": "028efb72ccac400f8e1b4e063e5208d80ad45e9d0c7a640281befb2615119cf8",
+      "source": "runs/48937503341-1/neural-minilm-2729-leann-compact.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-leann-pruned.jsonl.gz": {
+      "sha256": "64a902117400b237e66f3870e6ad0856cfce101467026d428edfd18098f2c6ac",
+      "source": "runs/48937503341-1/neural-minilm-2729-leann-pruned.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-leann-stored.jsonl.gz": {
+      "sha256": "9094ef7cd68aa00f2f7966e99e6202197bcd5f7570b30889c44d663585112eab",
+      "source": "runs/48937503341-1/neural-minilm-2729-leann-stored.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live-hybrid.jsonl.gz": {
+      "sha256": "7172f257f327719f602984b872ca8721153a77331e84eb0a5cd70e3afe2f164c",
+      "source": "runs/48937503341-1/neural-minilm-2729-live-hybrid.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live-lru.jsonl.gz": {
+      "sha256": "dc2f6f57882b1f8d2aee495a1d5cda7f19f6fb86c495a8db65531cd52eea23ef",
+      "source": "runs/48937503341-1/neural-minilm-2729-live-lru.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live-packed.jsonl.gz": {
+      "sha256": "5c0bc02985257e410a02f4837c53f5ef9c333fdaf9db2f277f7f40fc457df50b",
+      "source": "runs/48937503341-1/neural-minilm-2729-live-packed.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live-recompute.jsonl.gz": {
+      "sha256": "47c5b44d6c84127e9dca8a5d608ea442021aa8e90be6fcabde465f760fd1ef6d",
+      "source": "runs/48937503341-1/neural-minilm-2729-live-recompute.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live-rerank.jsonl.gz": {
+      "sha256": "29bb78bb5bf63cac8c129bfb8ea6710d1231c9c932feae529e6b7b9432763fde",
+      "source": "runs/48937503341-1/neural-minilm-2729-live-rerank.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live-retain.jsonl.gz": {
+      "sha256": "35fdf329bb756dafc456fd5d3333538202ae6726736cd716239c006da87e297f",
+      "source": "runs/48937503341-1/neural-minilm-2729-live-retain.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live4.jsonl.gz": {
+      "sha256": "0889e3fa9a9aae5ef01a6a006c3a980c3ee217b430104df94ff0e33a0b80d641",
+      "source": "runs/48937503341-1/neural-minilm-2729-live4.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-live8.jsonl.gz": {
+      "sha256": "bd19439161626ce5b59dc599dbed0e3c0deff95ee80884f6acf8b26a39a82d6d",
+      "source": "runs/48937503341-1/neural-minilm-2729-live8.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-manifest.jsonl.gz": {
+      "sha256": "addf6c548bbd140aaecb521c815cd8fcd91fd2d5fb830eb645b7ede3bb5120b6",
+      "source": "runs/48937503341-1/neural-minilm-2729-manifest.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-2729-oracle.jsonl.gz": {
+      "sha256": "d4b8d09ee1236354eb0173314bdf887d3803abb5c1c9d609d03084819c4dea91",
+      "source": "runs/48937503341-1/neural-minilm-2729-oracle.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-delta.jsonl.gz": {
+      "sha256": "d4a9f73b06d69621c26e81e45ae6917c3b12d5fc5a9cfe70b53947f148f8a501",
+      "source": "runs/48937503341-1/neural-minilm-731-delta.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-faiss-sq8.jsonl.gz": {
+      "sha256": "2219c4dd573f6a02079a1c7a5ab16d85a94e77ac8990efffcf447733cfd6d020",
+      "source": "runs/48937503341-1/neural-minilm-731-faiss-sq8.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-hnswlib.jsonl.gz": {
+      "sha256": "3b5874a3f0bb086ae5160e8001440128a00c7bd3288d4ded81d99f5108e0070f",
+      "source": "runs/48937503341-1/neural-minilm-731-hnswlib.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-hybrid.jsonl.gz": {
+      "sha256": "65dafadd1b20c35168f6c09ffed3086b7d167bd766da687fc3ae8e27fb2c7344",
+      "source": "runs/48937503341-1/neural-minilm-731-hybrid.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-leann-cache.jsonl.gz": {
+      "sha256": "03b803f69d89727da7019521f887dd1839291a6d60a133b8bdfa294bd2174e83",
+      "source": "runs/48937503341-1/neural-minilm-731-leann-cache.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-leann-compact.jsonl.gz": {
+      "sha256": "bab73f85dd91db369d7b0ea6943cc5d51862e66f07f107164ec152f02358b1da",
+      "source": "runs/48937503341-1/neural-minilm-731-leann-compact.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-leann-pruned.jsonl.gz": {
+      "sha256": "e028dda18a432090c785f2c3bc66be26134192a6921d02dda43f822afcd4e576",
+      "source": "runs/48937503341-1/neural-minilm-731-leann-pruned.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-leann-stored.jsonl.gz": {
+      "sha256": "2d50f0885f3a32a638e80ce92fce914bc1dc8f51424c376f1fbb550449d5831b",
+      "source": "runs/48937503341-1/neural-minilm-731-leann-stored.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live-hybrid.jsonl.gz": {
+      "sha256": "2c672ebef3225af501327a18de2fba729e407b2e85ca442072d30b70c9772199",
+      "source": "runs/48937503341-1/neural-minilm-731-live-hybrid.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live-lru.jsonl.gz": {
+      "sha256": "cb5fd1cb36cf8cca381f6774184e65f034bdd4f3dd235e5001489ce04a0fc110",
+      "source": "runs/48937503341-1/neural-minilm-731-live-lru.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live-packed.jsonl.gz": {
+      "sha256": "f81f6f2de6dc7e898666cedc4b434f4bd5be1e620620377269c19eaa30ac41ef",
+      "source": "runs/48937503341-1/neural-minilm-731-live-packed.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live-recompute.jsonl.gz": {
+      "sha256": "1605843bfcbd78de4bfc01a02ac59918c9f9303095eb1ec1bdb24a681fbb95df",
+      "source": "runs/48937503341-1/neural-minilm-731-live-recompute.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live-rerank.jsonl.gz": {
+      "sha256": "031854876a9a1dff327e2de4e94ac6ad9686c85b1a4fe95b18c4f309a57924ed",
+      "source": "runs/48937503341-1/neural-minilm-731-live-rerank.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live-retain.jsonl.gz": {
+      "sha256": "09bebcf9604e7f4f500e069e6b368114da44bb792649c72edf52f61686814900",
+      "source": "runs/48937503341-1/neural-minilm-731-live-retain.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live4.jsonl.gz": {
+      "sha256": "bcf7494e73bfaaa730521feca16261cb7e396317cef3f90f9db3c71b4d1a7a49",
+      "source": "runs/48937503341-1/neural-minilm-731-live4.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-live8.jsonl.gz": {
+      "sha256": "8db5f946173ae2ae003bf7f699efbceb26ec69576cca09134d7b9b60b4c5a85b",
+      "source": "runs/48937503341-1/neural-minilm-731-live8.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-manifest.jsonl.gz": {
+      "sha256": "a6124fc095a66bd92f0eede73ed387050b8f14b4b607285c0aeb7b0f3acc2b15",
+      "source": "runs/48937503341-1/neural-minilm-731-manifest.jsonl.gz"
+    },
+    "replay/neural/neural-minilm-731-oracle.jsonl.gz": {
+      "sha256": "350d77278e82840f7ab4113a8ba0f80860c2d887399f4b69f1d8bc75b20f81f6",
+      "source": "runs/48937503341-1/neural-minilm-731-oracle.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-delta.jsonl.gz": {
+      "sha256": "de74088037543dc46400c99f4f3e3eac976a1c2b319d2e3733433975e31b63ab",
+      "source": "runs/48937512985-1/scale-portable-4831-delta.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-faiss-sq8.jsonl.gz": {
+      "sha256": "6276e20db4dd5717c5dfdd7856175b78028d6155f87476c8adafbf4d52326841",
+      "source": "runs/48937512985-1/scale-portable-4831-faiss-sq8.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-hnswlib.jsonl.gz": {
+      "sha256": "7932e7da517c6177696b8e2cb5da84f0f4803c8c3d77ef4f2bd4e27cb2c9349c",
+      "source": "runs/48937512985-1/scale-portable-4831-hnswlib.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-hybrid.jsonl.gz": {
+      "sha256": "2ce4647428861fabd3b8be285ddce8cee898131de7f8874012aa65f7f062e5c8",
+      "source": "runs/48937512985-1/scale-portable-4831-hybrid.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-leann-cache.jsonl.gz": {
+      "sha256": "1c7d890988f0a215838420cd36731802b865cf3c3d3070535b2e7566ed728cd4",
+      "source": "runs/48937512985-1/scale-portable-4831-leann-cache.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-leann-compact.jsonl.gz": {
+      "sha256": "5c9c7e79b5263e7e1c9c4dda34eb0d2b710c4ee78d299613ffe71b55d8efee58",
+      "source": "runs/48937512985-1/scale-portable-4831-leann-compact.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-leann-pruned.jsonl.gz": {
+      "sha256": "aacd9c70d9cd1b686876530b757caa0eae2bfab331bcae9ca746903e67e9a2d0",
+      "source": "runs/48937512985-1/scale-portable-4831-leann-pruned.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-leann-stored.jsonl.gz": {
+      "sha256": "8ee093bc696d9e8e3fdea82bed034901b5ebbb8e8d4322fdef46da2f5a040184",
+      "source": "runs/48937512985-1/scale-portable-4831-leann-stored.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live-hybrid.jsonl.gz": {
+      "sha256": "e1e4d206c9ea36c67206ae6cc720bb4d32eb11613828a4d4eb34e9e5e1f5f49b",
+      "source": "runs/48937512985-1/scale-portable-4831-live-hybrid.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live-lru.jsonl.gz": {
+      "sha256": "ee2dbeff336de27cb4cdf0895ed4851e4ec1b9f4c312b8eb263cc9d1488bc5e4",
+      "source": "runs/48937512985-1/scale-portable-4831-live-lru.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live-packed.jsonl.gz": {
+      "sha256": "01e5df25e3bb92940b496efcc699c724926b2f51401cde20852bcd8e35b37529",
+      "source": "runs/48937512985-1/scale-portable-4831-live-packed.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live-recompute.jsonl.gz": {
+      "sha256": "0312b1091b7d91c03ca0a6d76714bec2108488aee0ceb4b48daaeba5708714ae",
+      "source": "runs/48937512985-1/scale-portable-4831-live-recompute.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live-rerank.jsonl.gz": {
+      "sha256": "c4fbb37e3e6d85866d541774341e6e35e39493c49f665a2f13b2a5554221f668",
+      "source": "runs/48937512985-1/scale-portable-4831-live-rerank.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live-retain.jsonl.gz": {
+      "sha256": "3e2106cbdbb2ee2cf57831199faa41f92facd812719aa54c4ebdcc0840df901b",
+      "source": "runs/48937512985-1/scale-portable-4831-live-retain.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live4.jsonl.gz": {
+      "sha256": "ea24692cd5355ea97f0ce800f21cf7514e3f8ef8665ca1150ff94e882ade4c2a",
+      "source": "runs/48937512985-1/scale-portable-4831-live4.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-live8.jsonl.gz": {
+      "sha256": "f15073aab8786d898fb2db7e609b72a13deb8a3d9cbf613818793baa33447aad",
+      "source": "runs/48937512985-1/scale-portable-4831-live8.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-manifest.jsonl.gz": {
+      "sha256": "07871fcbd985af0f28a31cd834fc32be947a74d4609d7bad1570fcf201ec7e55",
+      "source": "runs/48937512985-1/scale-portable-4831-manifest.jsonl.gz"
+    },
+    "replay/scale/scale-portable-4831-oracle.jsonl.gz": {
+      "sha256": "e71758d910d47d37c97a4b009eada9d01eddac5423e7f4e30adb1b32b2464730",
+      "source": "runs/48937512985-1/scale-portable-4831-oracle.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-delta.jsonl.gz": {
+      "sha256": "451aabed1301e7ea5d19af9cb3a7e9083c28968745bdb0b1c079c17e6fb1cd9b",
+      "source": "runs/48951791718-1/mixed-portable-731-delta.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-faiss-sq8.jsonl.gz": {
+      "sha256": "d3632b3e0d95101abff00fbbadb03c80e074f9dc878f225a15c2e580150962d4",
+      "source": "runs/48951791718-1/mixed-portable-731-faiss-sq8.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-hnswlib.jsonl.gz": {
+      "sha256": "461d22f2244d1fb09267993264c61295000942a83fff03fb407ba09ee816b707",
+      "source": "runs/48951791718-1/mixed-portable-731-hnswlib.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-hybrid.jsonl.gz": {
+      "sha256": "744ce04d5ab34de8caeb76a0b3614b58237382ef30bd36f9f3aff72dbce950f6",
+      "source": "runs/48951791718-1/mixed-portable-731-hybrid.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-leann-cache.jsonl.gz": {
+      "sha256": "267d156ecbbef6d7c418e744f7852a1970414587cb16a44c301af51d74d01637",
+      "source": "runs/48951791718-1/mixed-portable-731-leann-cache.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-leann-compact.jsonl.gz": {
+      "sha256": "5bb5043bf71ed60ea0368852c52f0e2f37e3707547f5125d144fdda57ae2bcd7",
+      "source": "runs/48951791718-1/mixed-portable-731-leann-compact.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-leann-pruned.jsonl.gz": {
+      "sha256": "9f066f06e0cf1d3888d0ca04758f9d2ad226394f175779dbaefbf57183f1c657",
+      "source": "runs/48951791718-1/mixed-portable-731-leann-pruned.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-leann-stored.jsonl.gz": {
+      "sha256": "57eae08008ef3fd7344b101bda64ac00ad64dc6ea491fdc8fe76d4f60c2019fe",
+      "source": "runs/48951791718-1/mixed-portable-731-leann-stored.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live-hybrid.jsonl.gz": {
+      "sha256": "7f96936af59113cf74b71efda63199bd1e93d4383224118d7c871f0417345763",
+      "source": "runs/48951791718-1/mixed-portable-731-live-hybrid.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live-lru.jsonl.gz": {
+      "sha256": "3857fc0718a87d746b88c3e3840e94a042ef939bbc2cc114b52fa2697d86fdfe",
+      "source": "runs/48951791718-1/mixed-portable-731-live-lru.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live-packed.jsonl.gz": {
+      "sha256": "cdad4a06c8136f29d0025d8c59057af7928ae96e9fa9c94eb531cffbb5d5ff90",
+      "source": "runs/48951791718-1/mixed-portable-731-live-packed.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live-recompute.jsonl.gz": {
+      "sha256": "c65a0f570260c82feb6b09de0b8cc9b80342efd33c6d6aee146abe4f112d3ed7",
+      "source": "runs/48951791718-1/mixed-portable-731-live-recompute.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live-rerank.jsonl.gz": {
+      "sha256": "8f00175e645064129f1960032d48d7b6311f1f14f5c6ea8e16cd05a01e8281ac",
+      "source": "runs/48951791718-1/mixed-portable-731-live-rerank.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live-retain.jsonl.gz": {
+      "sha256": "ae8d5df8316b78edae290c21d12493f4364c31c1e6dd4ad0cffa31f1b74c65a3",
+      "source": "runs/48951791718-1/mixed-portable-731-live-retain.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live4.jsonl.gz": {
+      "sha256": "152735164a65ffa7d20e414e146c54d59ba963c88b689114e830b762ce663613",
+      "source": "runs/48951791718-1/mixed-portable-731-live4.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-live8.jsonl.gz": {
+      "sha256": "e8338cda0b8ae6641fa49be47f292bc3c051f99d61e27fc195240537b9ae4b48",
+      "source": "runs/48951791718-1/mixed-portable-731-live8.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-manifest.jsonl.gz": {
+      "sha256": "410b195066cd2e66e00163c4780a392d5966aa898d00e540e5ac20f6e201c011",
+      "source": "runs/48951791718-1/mixed-portable-731-manifest.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-oracle.jsonl.gz": {
+      "sha256": "d7e352156a85886aa6e1387b981c1e671b700b67cc1fbd740e7182338fc9bc21",
+      "source": "runs/48951791718-1/mixed-portable-731-oracle.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-release-hybrid.jsonl.gz": {
+      "sha256": "a8e7c6f6857d899591c75690087faee3810da76fa5d9cf5620fbc9739b749b44",
+      "source": "runs/48951791718-1/mixed-portable-731-release-hybrid.jsonl.gz"
+    },
+    "shipping/mixed-portable-731-release-semantic.jsonl.gz": {
+      "sha256": "09ec82137187096a31641244744a945a5179551cd9a77d89e0d0d4d2700c7077",
+      "source": "runs/48951791718-1/mixed-portable-731-release-semantic.jsonl.gz"
+    },
+    "shipping/models-731.json": {
+      "sha256": "f6081bdbbf945fe80ec953a4b5b092bcbf268fbcc334b37a5d689203e02b3312",
+      "source": "runs/48951791718-1/models-731.json"
+    },
+    "shipping/neural-minilm-731-delta.jsonl.gz": {
+      "sha256": "e8da68dcb53e4e38ff488649558e6826c3e74998d1b2d6b7b5e56c87366e1ec3",
+      "source": "runs/48951791718-1/neural-minilm-731-delta.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-faiss-sq8.jsonl.gz": {
+      "sha256": "c2c0371ab6ac5ae9e0c2543d38c36e710d3c0bb653586c1042798ea79a426d89",
+      "source": "runs/48951791718-1/neural-minilm-731-faiss-sq8.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-hnswlib.jsonl.gz": {
+      "sha256": "13c9783e1ce7e8716c454c965a1bf5bdad7acc1ef41e7f88060625452cd805e1",
+      "source": "runs/48951791718-1/neural-minilm-731-hnswlib.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-hybrid.jsonl.gz": {
+      "sha256": "b717aeb75b193235d76b32b3468d943328a5fd26999aed3db31745392658033e",
+      "source": "runs/48951791718-1/neural-minilm-731-hybrid.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-leann-cache.jsonl.gz": {
+      "sha256": "1653055f890d91b06610447c01265448397f542edc6519802de3dcb4e013f6c4",
+      "source": "runs/48951791718-1/neural-minilm-731-leann-cache.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-leann-compact.jsonl.gz": {
+      "sha256": "ca83ca03d45df4f35a3189d868d461975287d9a4c04497f57e4d92145adcde9e",
+      "source": "runs/48951791718-1/neural-minilm-731-leann-compact.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-leann-pruned.jsonl.gz": {
+      "sha256": "6ad868d2c87e58645a92169a3b5b18df33468a88882eae33f118a836009ca77c",
+      "source": "runs/48951791718-1/neural-minilm-731-leann-pruned.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-leann-stored.jsonl.gz": {
+      "sha256": "a873612a7b6aa1b81a04047d0597c4c50ea76c36778bd3fc6c428341290f40cb",
+      "source": "runs/48951791718-1/neural-minilm-731-leann-stored.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live-hybrid.jsonl.gz": {
+      "sha256": "2450a5d670df9cd4fb0f5792fd571e78462f1df6ddfe1d2b59b062416b265fca",
+      "source": "runs/48951791718-1/neural-minilm-731-live-hybrid.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live-lru.jsonl.gz": {
+      "sha256": "017893dd1636041016d69904df749edf25a6750f64b67134c094b78ca5fc51c8",
+      "source": "runs/48951791718-1/neural-minilm-731-live-lru.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live-packed.jsonl.gz": {
+      "sha256": "278c828c0968b84f9b8f05a4a12a2ecb5fa5009549fdd1dc20a065ea7529b9d8",
+      "source": "runs/48951791718-1/neural-minilm-731-live-packed.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live-recompute.jsonl.gz": {
+      "sha256": "1a3c251e2243387a5de456c15ba2f5ed230a5659691b8674b8c0df54132dfcc1",
+      "source": "runs/48951791718-1/neural-minilm-731-live-recompute.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live-rerank.jsonl.gz": {
+      "sha256": "3ea9925999a2b02bccdd25bcdb4b92198e4e3765b42126748142b6e37b36ece0",
+      "source": "runs/48951791718-1/neural-minilm-731-live-rerank.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live-retain.jsonl.gz": {
+      "sha256": "ba05280cdfb0284191d3df658671c4b64ddd5f44796cb154b9d655270ab772ec",
+      "source": "runs/48951791718-1/neural-minilm-731-live-retain.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live4.jsonl.gz": {
+      "sha256": "7615a9e55bb50b03298483a6e93a118f0c8a8cd3f9c3c3ec00b09cb2eac94631",
+      "source": "runs/48951791718-1/neural-minilm-731-live4.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-live8.jsonl.gz": {
+      "sha256": "f45a3beceda31adb83a6cb76725e1170fae187442b96de05aec525c5d6d2118b",
+      "source": "runs/48951791718-1/neural-minilm-731-live8.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-manifest.jsonl.gz": {
+      "sha256": "3d3813dc1f299f90819a7daa0ce5fef49d0efac8ab8d0f66ff0aa79797221916",
+      "source": "runs/48951791718-1/neural-minilm-731-manifest.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-oracle.jsonl.gz": {
+      "sha256": "f962cd0f662d2a1374aded1d4e038d785dce11df6e55426e6092fd8837395c16",
+      "source": "runs/48951791718-1/neural-minilm-731-oracle.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-release-hybrid.jsonl.gz": {
+      "sha256": "2ea8adfb47e268726bb018cbd94d49cccc9d494d05e8ab80e6c3e7fbb596c136",
+      "source": "runs/48951791718-1/neural-minilm-731-release-hybrid.jsonl.gz"
+    },
+    "shipping/neural-minilm-731-release-semantic.jsonl.gz": {
+      "sha256": "36d0c1eaead2b34eac588dad01ecccafeba7b0bb991de025d8a2754048170f3a",
+      "source": "runs/48951791718-1/neural-minilm-731-release-semantic.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-delta.jsonl.gz": {
+      "sha256": "2ec5c57679ae3382bee7d992037687c38b42c0e9d3e17e51a355e13a01759854",
+      "source": "runs/48951791718-1/scale-portable-4831-delta.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-faiss-sq8.jsonl.gz": {
+      "sha256": "89af145c9d8da2e3a21888a642adc806bc2bb8d9e6e1f53161463ba85e2d41d9",
+      "source": "runs/48951791718-1/scale-portable-4831-faiss-sq8.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-hnswlib.jsonl.gz": {
+      "sha256": "98eb06e7c133d1f0442631d84005c350ea013e653a8148e65934cd5a074a877d",
+      "source": "runs/48951791718-1/scale-portable-4831-hnswlib.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-hybrid.jsonl.gz": {
+      "sha256": "45a368080fa79387eae95f4c6d18910e79f6891152cbf56524fb88ee2860a27c",
+      "source": "runs/48951791718-1/scale-portable-4831-hybrid.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-leann-cache.jsonl.gz": {
+      "sha256": "7516a9c59ca69034c90e286c177337ef4f9b12d8899beff1a184f986e78bf02b",
+      "source": "runs/48951791718-1/scale-portable-4831-leann-cache.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-leann-compact.jsonl.gz": {
+      "sha256": "006d150dbd2227bc14b500b5fe3c44713df30f07022522bb2f3d7424015e2180",
+      "source": "runs/48951791718-1/scale-portable-4831-leann-compact.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-leann-pruned.jsonl.gz": {
+      "sha256": "13763dfb4acc679a13fb9b7868cce669564ede520d094f502b347d40634d2c6c",
+      "source": "runs/48951791718-1/scale-portable-4831-leann-pruned.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-leann-stored.jsonl.gz": {
+      "sha256": "8018255f681f1eae064ce16d0391fa688982abe8e1c37f3e936600d94b34ae61",
+      "source": "runs/48951791718-1/scale-portable-4831-leann-stored.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live-hybrid.jsonl.gz": {
+      "sha256": "de1ebc86ab1cdb1cc771a7013c4f5d06dd5e67ca28131d54f1067540e9d41c0e",
+      "source": "runs/48951791718-1/scale-portable-4831-live-hybrid.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live-lru.jsonl.gz": {
+      "sha256": "ce2d2bf2135fe2c6f1e034f28eb68881a040673a568fe65f58dcccfe670d17d6",
+      "source": "runs/48951791718-1/scale-portable-4831-live-lru.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live-packed.jsonl.gz": {
+      "sha256": "eaee760856823d63d525e4740e4d603b214ced37bfb82965cd07813b08704183",
+      "source": "runs/48951791718-1/scale-portable-4831-live-packed.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live-recompute.jsonl.gz": {
+      "sha256": "c795d01aa2dbda8f5039dfbcfaa7b45a3c628f21d829ea160429ea3da824a919",
+      "source": "runs/48951791718-1/scale-portable-4831-live-recompute.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live-rerank.jsonl.gz": {
+      "sha256": "88f4d025bf7e01a785e523d069ba696878815404d8647dc02c35ac1c8c44e3eb",
+      "source": "runs/48951791718-1/scale-portable-4831-live-rerank.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live-retain.jsonl.gz": {
+      "sha256": "6cc805186fb0c3b98072d80ca13d21c88392b5f347e40602c6645df6911462b2",
+      "source": "runs/48951791718-1/scale-portable-4831-live-retain.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live4.jsonl.gz": {
+      "sha256": "670bf67b0eae9570b0d3db3eaae7f0cd4dc552c1d026504f1543d4cc138b63e5",
+      "source": "runs/48951791718-1/scale-portable-4831-live4.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-live8.jsonl.gz": {
+      "sha256": "60f442ef6eef5c52fbfb4025ae0f3cad41a5d477c9fe5cdbc1d05b066bfe230d",
+      "source": "runs/48951791718-1/scale-portable-4831-live8.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-manifest.jsonl.gz": {
+      "sha256": "2d6113ada53d363c1a7d5802dafe9f42df2e0979da849913466358a34fa7fe12",
+      "source": "runs/48951791718-1/scale-portable-4831-manifest.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-oracle.jsonl.gz": {
+      "sha256": "37fd2e617688f36b951b01d2e6b1a8221c2c32cab796af1b3f978b5252db1e83",
+      "source": "runs/48951791718-1/scale-portable-4831-oracle.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-release-hybrid.jsonl.gz": {
+      "sha256": "28c28bd3c162df44005cf2c43e3cb5e9c4267271350b887b701f8f0036b3049f",
+      "source": "runs/48951791718-1/scale-portable-4831-release-hybrid.jsonl.gz"
+    },
+    "shipping/scale-portable-4831-release-semantic.jsonl.gz": {
+      "sha256": "a86e3d2d8686dbf4a5dac9350949028ee1da2dc6b5e067106c1220c8fc49ad37",
+      "source": "runs/48951791718-1/scale-portable-4831-release-semantic.jsonl.gz"
+    }
+  },
+  "measurements": "79587316860d7b15253f9fad7e67404a80c57cb5",
+  "repository": "https://github.com/nazeeh111/LiveIndex"
+}

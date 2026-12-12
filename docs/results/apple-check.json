@@ -1,0 +1,23 @@
+{
+  "commit": "3e29929dae1877c301f74615765833004b116dd8",
+  "platform": "15.8.3",
+  "arch": "arm64",
+  "sha256": "fee62fcd94aa294056a0d1763b49471afb19657e19e4a65610c4f9e9592b74b0",
+  "vision_hits": [
+    {
+      "page": 2,
+      "text": "Clock drift",
+      "box": [
+        0.06027397904578063,
+        0.12925170154523902,
+        0.34246573742525077,
+        0.04324586977648215
+      ]
+    }
+  ],
+  "vision_issues": [],
+  "vision_page_2": true,
+  "encoder": "apple-sentence-en/1/512/v1",
+  "winner": "sea",
+  "deleted_absent": true
+}

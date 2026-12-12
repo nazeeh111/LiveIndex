@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>LiveIndex · Replay comparisons</title>
+<style>
+:root {
+  --ink:var(--foreground, light-dark(#16272b,#e1edee));
+  --dim:color-mix(in srgb,var(--ink) 32%,var(--muted-foreground,light-dark(#546269,#aebec4)));
+  --line:var(--border,light-dark(#d6e0e2,#39454b));
+  --track:var(--secondary,light-dark(#eff3f3,#222d32));
+  --main:var(--chart-2,light-dark(#087879,#53cfbc));
+  --base:var(--chart-1,light-dark(#395b85,#89acd4));
+  --muted-bar:color-mix(in srgb,var(--dim) 62%,var(--line));
+  --type:var(--font-sans,system-ui,sans-serif);
+  --numbers:var(--font-mono,ui-monospace,monospace);
+  font: 14px/1.45 var(--type);
+}
+* {box-sizing:border-box}
+body {margin:0;color:var(--ink)}
+main {max-width:880px;margin:0 auto}
+.controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,0.83fr);gap:12px}
+label {font-size:12px;font-weight:500;color:var(--dim)}
+select {font:inherit;display:block;color:var(--ink);width:100%;padding:8px 6px;margin-top:4px;background:transparent;border-radius:6px;border:1px solid var(--line);font-size:14px}
+option {color:CanvasText;background:Canvas}
+p {margin:12px 0;color:var(--dim);font-size:13px}
+.summary {margin:17px 0 12px;font:500 15px/1.45 var(--type);color:var(--ink)}
+.axis,.row {display:grid;grid-template-columns: minmax(132px,25%) minmax(15px,1fr) 88px 78px;align-items:center;gap:10px}
+.axis {font-size:11px;min-height:30px;color:var(--dim);border-block:1px solid var(--line)}
+.row {height:32px;font-size:13px}
+.row:hover,.row:focus-visible {background:var(--track)}
+.name {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main .name {font-weight:650}
+.axis span:nth-last-child(-n+2),.value,.quality {text-align:right}
+.value,.quality {font:12px var(--numbers);font-variant-numeric:tabular-nums}
+.quality {color:var(--dim)}
+.scale {display:flex;justify-content:space-between;gap:3px;align-items:center}
+.track {position:relative;height:12px;border-radius:2px;background:var(--track)}
+.bar {height:100%;border-radius:2px;background:var(--muted-bar)}
+.main .bar {background:var(--main)}
+.base .bar {background:var(--base)}
+small {display:block;color:var(--dim);font-size:12px;line-height:1.52}
+.notes {border-top:1px solid var(--line);margin:6px 0 0;padding-top:10px}
+.legend {display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--dim);font-size:12px;margin:0 0 8px}
+.legend span {display:inline-flex;align-items:center;gap:6px}
+.legend i {display:inline-block;width:10px;height:9px;border-radius:2px;background:var(--muted-bar)}
+.legend .a {background:var(--main)}
+.legend .b {background:var(--base)}
+@media (max-width:540px){
+  .row,.axis {grid-template-columns:114px minmax(0,1fr) 69px;gap:7px}
+  .row {font-size:12px;height:30px}
+  .axis span:last-child,.quality {display:none}
+  .scale span:nth-child(2) {display:none}
+  .controls {grid-template-columns:1fr;gap:7px}
+  .summary {font-size:14px;margin-top:12px}
+  .value {font-size:11px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="controls">
+<label>Workload<select id="work"></select></label>
+<label>Measure<select id="metric"></select></label>
+</div>
+<p class="summary" id="summary" aria-live="polite"></p>
+<div class="legend" id="legend"></div>
+<div id="ranking" role="table" aria-label="Recorded measurements"></div>
+<div class="notes"><small id="notes"></small></div>
+</main>
+<script id="data" type="application/json">__LIVEINDEX_DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById('data').textContent);
+const work = document.getElementById('work'), metric = document.getElementById('metric');
+const values = {
+  p95_ms: ['Search p95', 'ms'], p99_ms: ['Search p99', 'ms'], p50_ms: ['Search median', 'ms'],
+  fixed_revision_p95_ms: ['p95 without edit contenders', 'ms'],
+  edit_probe_p95_ms: ['p95 of edit contenders only', 'ms'],
+  uncontended_p95_ms: ['p95 outside all probes', 'ms'], max_ms: ['Longest search', 'ms'],
+  visible_p95_ms: ['Verified edit p95', 'ms'], commit_p95_ms: ['Commit p95', 'ms'],
+  maintenance_max_ms: ['Longest maintenance', 'ms'], recall: ['Recall at 10', '%', true],
+  hit: ['Current source hit at 10', '%', true], mrr: ['Mean reciprocal rank', '', true],
+  inclusive_steady: ['Steady storage with model', 'MiB'], inclusive_peak:['Peak storage with model', 'MiB'],
+  storage_steady: ['Steady storage without model', 'MiB'],
+  rss_steady: ['End RSS', 'MiB'], sampled_rss_peak: ['Sampled peak RSS', 'MiB'],
+  sampled_pss_peak: ['Sampled peak PSS', 'MiB'], end_pss: ['End PSS','MiB'],
+  baseline_rss: ['Baseline RSS', 'MiB'], after_build_rss: ['RSS after build', 'MiB'],
+  cache_steady: ['Full-vector payload at end','MiB'], scan_cache_steady: ['Packed cache at end','MiB'],
+  post_exec_vm_hwm: ['Post-exec VmHWM', 'MiB'], vectors:['Encoded rows','rows'], cpu_s:['Process CPU','s'],
+  logical_read:['Logical reads','MiB'], logical_write:['Logical writes','MiB'],
+  read_bytes:['Device reads','MiB'], write_bytes:['Device writes','MiB'],
+  energy_j:['Process energy estimate','J'], replay_energy_j:['Replay-only energy estimate','J']
+};
+function element(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+}
+function option(id,label,into) {
+  const el = element('option','',label);
+  el.value = id;
+  into.append(el);
+}
+function format(number,unit) {
+  if (unit === 'rows') return number.toLocaleString('en-US');
+  const digits = unit === '%' ? 2 : unit === '' ? 3 : number < 100 ? 2 : number < 1000 ? 1 : 0;
+  return number.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+}
+const profileNames = {
+  combined:'32 MiB · Both', stream:'32 MiB · Baseline', prefix:'32 MiB · Cache',
+  grace:'32 MiB · Grace', low:'8 MiB · Baseline', small:'8 MiB · Default',
+  'release-semantic':'Release semantic', 'release-hybrid':'Release hybrid',
+  live8:'LiveIndex 8-bit', live4:'LiveIndex 4-bit', 'live-hybrid':'LiveIndex hybrid',
+  'live-rerank':'Rescore 58', 'live-lru':'Vector LRU', 'live-retain':'Retain full set',
+  'live-packed':'Packed only', 'live-recompute':'Recompute',
+  'leann-compact':'LEANN compact', 'leann-cache':'LEANN + cache',
+  'leann-pruned':'LEANN pruned', 'leann-stored':'LEANN stored',
+  'faiss-sq8':'FAISS SQ8', hybrid:'FAISS + FTS5', delta:'Base + delta'
+};
+function render() {
+  const study = data[work.value], key = metric.value;
+  const [label,unit,up] = values[key];
+  const rows = Object.entries(study.rows);
+  const factor = unit === '%' ? 100 : unit === 'MiB' ? 1/1048576 : 1;
+  rows.sort((a,b) => (a[1][key]-b[1][key])*(up?-1:1));
+  const max = up ? (unit === '%' ? 100 : 1) : Math.max(...rows.map(([,v])=>v[key]*factor));
+  const minimum = Math.min(...rows.map(([,v])=>v[key]*factor).filter(x=>x>0));
+  const log = !up && max / minimum > 75;
+  const size = x => !max ? 0 : log ? Math.log1p(x/minimum)/Math.log1p(max/minimum) : x/max;
+  const body = document.getElementById('ranking');
+  body.replaceChildren();
+  const summary = document.getElementById('summary');
+  const subset = {
+    fixed_revision_p95_ms:'fixed_revision_', edit_probe_p95_ms:'edit_probe_', uncontended_p95_ms:'uncontended_'
+  }[key] || '';
+  const n = study.rows[study.a][subset+'n'];
+  summary.textContent = label + ' · ' + (up?'higher':'lower') + ' is better · ' + n.toLocaleString('en-US') + ' queries per configuration';
+  const legend = document.getElementById('legend');
+  legend.replaceChildren();
+  for (const [cls,caption] of [['a',profileNames[study.a] || study.a],['b',profileNames[study.b] || study.b],['','Other configurations']]) {
+    const el = element('span');
+    el.append(element('i',cls),document.createTextNode(caption));
+    legend.append(el);
+  }
+  const head = element('div','axis');
+  head.setAttribute('role','row');
+  const axis = element('span','scale');
+  axis.append(element('span','','0'),element('span','',log?'log scale':''),element('span','',format(max,unit)));
+  head.append(element('span','','Configuration'),axis,element('span','',unit || 'MRR'),element('span','',key==='recall'?'Hit@10':'Recall@10'));
+  for (const item of head.children) item.setAttribute('role','columnheader');
+  body.append(head);
+  for (const [name,row] of rows) {
+    const line = element('div','row '+(name===study.a?'main':name===study.b?'base':''));
+    line.setAttribute('role','row');
+    line.title = name;
+    const track = element('div','track'), bar = element('div','bar');
+    bar.style.width = (100*size(row[key]*factor)) + '%';
+    track.append(bar);
+    const quality = key==='recall'?row.hit:row[subset+'recall'];
+    line.append(element('span','name',profileNames[name] || name),track,element('span','value',format(row[key]*factor,unit)),element('span','quality',(100*quality).toFixed(2)+'%'));
+    for (const item of line.children) item.setAttribute('role','cell');
+    body.append(line);
+  }
+  const hint = log ? 'Lengths use log(1 + value / smallest positive value). ' : '';
+  const note = (key==='inclusive_peak' ? 'Storage peaks are sampled lower bounds. ' : '') +
+      (key==='post_exec_vm_hwm' ? 'This high-water mark can include trace parsing before the build. ' : '') +
+      (key==='sampled_rss_peak' ? 'Sampled peak resident memory is a lower bound within the run. ' : '') +
+      (['sampled_pss_peak','end_pss'].includes(key) ? 'PSS apportions shared memory among processes. Samples can miss short peaks. ' : '') +
+      (key==='replay_energy_j' ? 'Replay energy excludes setup and initial build. ' : '') +
+      (['cache_steady','scan_cache_steady'].includes(key) ? 'Payload excludes containers, the model and temporary allocations. ' : '') +
+      (key==='read_bytes' ? 'Device reads can be zero when pages are cached. ' : '') +
+      (key==='rss_steady' ? 'RSS includes the model, runtime, trace and caches. ' : '') +
+      (key==='fixed_revision_p95_ms' ? 'This diagnostic excludes the second request of each edit and retains maintenance probes. ' : '') +
+      (key==='edit_probe_p95_ms' ? 'These requests were scheduled 5 ms after an edit started. ' : '') +
+      (key==='uncontended_p95_ms' ? 'This excludes all scheduled pre-edit and maintenance probes and their contenders. ' : '') +
+      (key==='visible_p95_ms' ? 'Verification includes any delay reacquiring the reader lock. ' : '') +
+      (['cpu_s','vectors','energy_j','logical_read','logical_write','read_bytes','write_bytes'].includes(key) ? 'Totals include initial builds and the whole replay. ' : '');
+  document.getElementById('notes').textContent = hint + note + study.note + ' Recall compares the exact cosine neighbors at the observed revision. Hit counts the assigned source.';
+}
+function choose() {
+  const previous = metric.value;
+  metric.replaceChildren();
+  for (const [key,[label,unit]] of Object.entries(values)) {
+    if (Object.values(data[work.value].rows).every(r=>Number.isFinite(r[key]))) option(key,label+(unit?' ('+unit+')':''),metric);
+  }
+  if ([...metric.options].some(opt=>opt.value===previous)) metric.value = previous;
+  else if (data[work.value].initial) metric.value = data[work.value].initial;
+  render();
+}
+for (const [key, item] of Object.entries(data)) option(key,item.title,work);
+work.addEventListener('change', choose);
+metric.addEventListener('change',render);
+choose();
+</script>
+</body>
+</html>

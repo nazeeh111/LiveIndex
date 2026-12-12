@@ -180,6 +180,17 @@ def summary(trials):
         values = [s.get(resource) for s in samples]
         return sum(values) if None not in values else None
 
+    def subset_fields(name, requests):
+        # Keep the denominator and source quality tied to the displayed latency sample.
+        count = len(requests)
+        slots = sum(round(K * request["recall"]) for request in requests)
+        return {
+            name + "_n": count,
+            name + "_p95_ms": percentile(numbers(requests, "latency_ms"), 0.95),
+            name + "_targets": sum(numbers(requests, "success")),
+            name + "_recall": slots / (K * count),
+        }
+
     result = {
         "n": len(q),
         "trials": len(trials),
@@ -193,11 +204,10 @@ def summary(trials):
         "p95_ms": percentile(lat, 0.95),
         "p99_ms": percentile(lat, 0.99),
         "max_ms": max(lat),
-        "uncontended_p95_ms": percentile(numbers(uncontended, "latency_ms"), 0.95),
+        **subset_fields("uncontended", uncontended),
+        **subset_fields("fixed_revision", fixed),
+        **subset_fields("edit_probe", edit_probes),
         "edit_probes_new_revision": sum(r["epoch"] == r["revision"] for r in edit_probes),
-        "fixed_revision_n": len(fixed),
-        "fixed_revision_targets": sum(numbers(fixed, "success")),
-        "fixed_revision_recall": sum(round(K * r["recall"]) for r in fixed) / (K * len(fixed)),
         "arrival_slip_max_ms": max(numbers(q, "arrival_slip_ms")),
         "pin_wait_max_ms": max(numbers(q, "pin_wait_ms")),
         "contention_p95_ms": percentile(
@@ -266,6 +276,7 @@ def summary(trials):
     for kind in ("question", "identifier", "excerpt"):
         subset = [r for r in q if r["kind"] == kind]
         result[kind + "_n"] = len(subset)
+        result[kind + "_targets"] = sum(numbers(subset, "success"))
         result[kind + "_hit"] = stats.mean(numbers(subset, "success")) if subset else None
     return result
 

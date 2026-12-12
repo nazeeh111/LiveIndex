@@ -8,10 +8,21 @@ from itertools import pairwise
 from pathlib import Path
 
 from .replay import load
-from .report import RULES, validate
+from .report import RULES, summary, validate
 from .streams import make, manifest
 
 BASE = "ba754654ab4288fa4c4e1ad64e16ef02da419528"
+HISTORICAL = ("48942736652", "4f2b54ef2a5efe558fca0d4ef95fc7b6d3b4211c")
+
+
+def engine_revision(usage, environment):
+    """The first run recorded the meter commit. Its workflow pinned the engine separately."""
+    commit = usage.get("engine_commit")
+    if (str(environment["run"]), environment["sha"]) == HISTORICAL:
+        if commit and commit != BASE:
+            raise ValueError("Conflicting engine commit for the memory supplement")
+        return BASE, "workflow .github/workflows/measure.yml lines 37–43 and 99–103"
+    return (commit, "run metadata") if commit else (None, "unrecorded")
 
 
 def rows(root, *, reconstruct=False):
@@ -29,12 +40,15 @@ def rows(root, *, reconstruct=False):
         for name in RULES["live"] + RULES["controls"]:
             trial = load(root / f"{prefix}-{name}.jsonl.gz")
             validate(trace, ref, trial, name, corpus=corpus)
+            scores = summary([trial])
+            assert scores["invalid"] == 0
             result = trial[-1]
             if environment is None:
                 environment, machine = result["environment"], result["host"]
             assert (environment, machine) == (result["environment"], result["host"])
             assert environment["platform"] == "Linux"
             data = result["usage"]
+            engine, origin = engine_revision(data, environment)
             points = data["memory_phases"]
             peak = data["memory_peak"]
             assert len(points) == settings["rounds"] + 3
@@ -48,7 +62,10 @@ def rows(root, *, reconstruct=False):
                 "suite": suite,
                 "seed": seed,
                 "engine": name,
+                **{k: scores[k] for k in ("n", "exact_slots", "targets", "recall", "hit")},
                 "baseline_rss": points[0]["smaps_rss"],
+                "baseline_vm_hwm": points[0]["vm_hwm"],
+                "baseline_pss": points[0]["pss"],
                 "after_build_rss": points[1]["smaps_rss"],
                 "end_rss": points[-1]["smaps_rss"],
                 "sampled_peak_rss": peak["smaps_rss"],
@@ -60,11 +77,15 @@ def rows(root, *, reconstruct=False):
                 "cache_payload_end": result["stats"]["cache"].get("payload_bytes", 0),
                 "peak_disk": data["inclusive_peak"],
                 "end_disk": data["inclusive_steady"],
+                "peak_allocated_excluding_model": data["allocated_peak"],
+                "end_allocated_excluding_model": data["allocated_steady"],
+                "open_deleted_peak": data["open_deleted_peak"],
                 "max_gap_ms": data["largest_sample_gap_ms"],
                 "samples": data["file_samples"],
                 "cpu": machine["cpu"],
                 "run": environment["run"],
-                "engine_commit": BASE,
+                "engine_commit": engine,
+                "engine_evidence": origin,
                 "meter_commit": environment["sha"],
                 "trace": result["trace"],
             }
