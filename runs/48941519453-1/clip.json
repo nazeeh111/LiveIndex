@@ -1,0 +1,94 @@
+{
+  "sha": "198933fe2d2217bc132f8ff64c6622ae80d8ebee",
+  "revision": "441fe68b95a86d4ae2a351311a0c39a4232b6521",
+  "files": {
+    "chelsea": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "coffee": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7"
+  },
+  "models": {
+    "repo": "Xenova/clip-vit-base-patch32",
+    "revision": "6ef1ebc8b0766a7a8d11b146462c99cdf74dd22d",
+    "files": {
+      "tokenizer.json": {
+        "sha256": "f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd",
+        "bytes": 2224119
+      },
+      "onnx/text_model_quantized.onnx": {
+        "sha256": "73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a",
+        "bytes": 64504507
+      },
+      "onnx/vision_model_quantized.onnx": {
+        "sha256": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+        "bytes": 89117001
+      }
+    }
+  },
+  "visual_bytes": 2048,
+  "outcomes": [
+    {
+      "question": "a photo of a tabby cat",
+      "expected": "chelsea",
+      "pages": [
+        "chelsea",
+        "coffee"
+      ],
+      "page": 1,
+      "scores": [
+        0.2944105565547943,
+        0.21029160916805267
+      ],
+      "digest": "3407d3c4568fd4eddc95adb21d20c0f2f7f584062277a011994f45721b03f8f6",
+      "revision": 1,
+      "ocr_gaps": 1
+    },
+    {
+      "question": "a cup of coffee on a saucer",
+      "expected": "coffee",
+      "pages": [
+        "chelsea",
+        "coffee"
+      ],
+      "page": 2,
+      "scores": [
+        0.28840547800064087,
+        0.20728236436843872
+      ],
+      "digest": "3407d3c4568fd4eddc95adb21d20c0f2f7f584062277a011994f45721b03f8f6",
+      "revision": 1,
+      "ocr_gaps": 1
+    },
+    {
+      "question": "a photo of a tabby cat",
+      "expected": "chelsea",
+      "pages": [
+        "coffee",
+        "chelsea"
+      ],
+      "page": 2,
+      "scores": [
+        0.2944105565547943,
+        0.21029160916805267
+      ],
+      "digest": "20c934c24e494eb869833b3f6600e28f4ca0eca935bc8f9c02a3686532def5d0",
+      "revision": 2,
+      "ocr_gaps": 1
+    },
+    {
+      "question": "a cup of coffee on a saucer",
+      "expected": "coffee",
+      "pages": [
+        "coffee",
+        "chelsea"
+      ],
+      "page": 1,
+      "scores": [
+        0.28840547800064087,
+        0.20728236436843872
+      ],
+      "digest": "20c934c24e494eb869833b3f6600e28f4ca0eca935bc8f9c02a3686532def5d0",
+      "revision": 2,
+      "ocr_gaps": 1
+    }
+  ],
+  "after_delete": 0
+}
