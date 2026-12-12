@@ -66,7 +66,7 @@ jobs:
             exit 1
           }
           python tools/browser_check.py 2> check.log || {
-            tail -25 check.log | sed -E 's/#[a-zA-Z0-9_-]{32,}/#redacted/g;s/^/::error::/'
+            tail -4 check.log | sed -E 's/#[a-zA-Z0-9_-]{32,}/#redacted/g;s/^/::error::/'
             exit 1
           }
       - name: Measure

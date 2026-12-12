@@ -51,7 +51,7 @@ function button(label, onClick, cls = 'plain') {
   el.addEventListener('click', onClick)
   return el
 }
-function status(container, title, message) {
+function showStatus(container, title, message) {
   const box = tag('div', '', 'status')
   box.append(tag('h3', title), tag('p', message))
   container.replaceChildren(box)
@@ -205,19 +205,19 @@ async function show(n, open = false) {
   clearSource()
   const ticket = sourceTicket
   if (!hit.chunk) {
-    status($('viewer'),'No indexed passage',hit.issue || 'This source has no searchable text')
+    showStatus($('viewer'),'No indexed passage',hit.issue || 'This source has no searchable text')
     return
   }
   const params = '?revision='+hit.revision+'&chunk='+hit.chunk
   $('sourceName').textContent = base(hit.key)
-  status($('viewer'),'Checking source…','Verifying the content hash')
+  showStatus($('viewer'),'Checking source…','Verifying the content hash')
   try {
     const data = await api('source'+params)
     if (ticket !== sourceTicket) return
     selection = {data,hit,params}
     $('sourceName').title = data.key
-    const spot = hit.page ? locationText(hit) : 'Line '+(hit.line || data.line)+' · Column '+(hit.column || data.column)
-    const loc = data.root || hit.root ? data.key.slice(hit.root.length+1) : 'Local note'
+    const spot = data.page ? locationText(data) : 'Line '+(hit.line || data.line)+' · Column '+(hit.column || data.column)
+    const loc = hit.root ? data.key.slice(hit.root.length+1) : 'Local note'
     $('location').replaceChildren(tag('span',loc),tag('span',spot))
     $('actions').hidden = $('location').hidden = $('foot').hidden = false
     $('edit').hidden = !info.writable || data.file
@@ -248,7 +248,7 @@ async function show(n, open = false) {
   } catch(error) {
     if (ticket !== sourceTicket) return
     $('actions').hidden = true
-    const box = status($('viewer'),'Source unavailable',error.message)
+    const box = showStatus($('viewer'),'Source unavailable',error.message)
     box.append(button('Refresh results',refresh))
   }
 }
@@ -264,8 +264,8 @@ async function search() {
   $('time').textContent = ''
   if (!query) {
     $('total').textContent = 'Results'
-    status($('items'),'Search your collection','Enter a phrase, identifier or concept above')
-    status($('viewer'),'Source preview','Select a match to see the original line or page')
+    showStatus($('items'),'Search your collection','Enter a phrase, identifier or concept above')
+    showStatus($('viewer'),'Source preview','Select a match to see the original line or page')
     return
   }
   $('total').textContent = 'Searching…'
@@ -279,7 +279,7 @@ async function search() {
     $('time').textContent = result.elapsed_ms.toFixed(1)+' ms'
     for (const hit of result.hits) addRow({...hit,revision:result.revision})
     if (hits.length) await show(0)
-    else status($('items'),'No matches','Check the spelling or try a different search mode')
+    else showStatus($('items'),'No matches','Check the spelling or try a different search mode')
     if (ticket === sequence) {
       const latest = await api('status')
       if (ticket !== sequence) return
@@ -310,9 +310,9 @@ async function list(offset = 0) {
       $('total').textContent = plural(info.gaps.length,'gap')
       for (const gap of info.gaps) addRow({...gap,kind:'alert'})
       if (!hits.length) {
-        status($('items'),'No reported gaps','All recognized inputs were processed on the last scan')
-        status($('viewer'),'Coverage','Unsupported extensions and excluded paths are outside the collection')
-      } else status($('viewer'),'Incomplete input','Repair the listed files and run sync again')
+        showStatus($('items'),'No reported gaps','All recognized inputs were processed on the last scan')
+        showStatus($('viewer'),'Coverage','Unsupported extensions and excluded paths are outside the collection')
+      } else showStatus($('viewer'),'Incomplete input','Repair the listed files and run sync again')
       return
     }
     const data = await api('sources?offset='+offset+'&revision='+info.revision)
@@ -321,7 +321,7 @@ async function list(offset = 0) {
     $('items').querySelector('.more')?.remove()
     for (const hit of data.items) addRow({...hit,revision:data.revision})
     if (data.next != null) $('items').append(button('Load more',() => list(data.next),'more plain'))
-    if (!hits.length) status($('items'),'No sources','Run liveindex sync on a directory, then refresh this view')
+    if (!hits.length) showStatus($('items'),'No sources','Run liveindex sync on a directory, then refresh this view')
     else if (!offset) await show(0)
   } catch(error) { if(ticket===sequence) report(error.message) }
 }

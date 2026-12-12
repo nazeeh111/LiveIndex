@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from playwright.sync_api import TimeoutError as BrowserTimeout
 from playwright.sync_api import sync_playwright
 
 OUTPUT = Path("evidence")
@@ -42,8 +43,25 @@ def check(url):
                     else None
                 ),
             )
+            page.on(
+                "response",
+                lambda r, errors=errors: (
+                    errors.append(f"{r.status} {urlsplit(r.url).path}") if r.status >= 400 else None
+                ),
+            )
+            page.on(
+                "console",
+                lambda m, errors=errors: errors.append(m.text[:200]) if m.type == "error" else None,
+            )
             page.goto(url)
-            page.wait_for_function("document.querySelector('.page img')?.naturalWidth > 10")
+            try:
+                page.wait_for_function(
+                    "document.querySelector('.page img')?.naturalWidth > 10", timeout=8000
+                )
+            except BrowserTimeout as exc:
+                raise AssertionError(
+                    (width, errors, page.locator("body").inner_text()[:430])
+                ) from exc
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.fonts.check('14px \"IBM Plex Sans\"')")
             assert page.locator("#items button").count() > 2
