@@ -9,7 +9,7 @@ on:
       suite:
         type: choice
         description: Workload
-        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions, exact-cpu, exact-model]
+        options: [profile, smoke, mixed, neural, scale, workbench, images, kernel, memory, interactive-dev, interactive, apple, questions, exact-cpu, exact-model, batches]
         default: profile
 permissions:
   contents: read
@@ -142,7 +142,10 @@ jobs:
             mkdir -p evidence
           fi
           if [ "$SUITE" = exact-cpu ]; then
-            python tools/concurrency.py --rounds 240 --output evidence/concurrency.json
+            python tools/concurrency.py --rounds 240 --output evidence/concurrency.json 2> stress.log || {
+              tail -18 stress.log | sed 's/^/::error::/'
+              exit 1
+            }
             python -m benchmarks.verify_exact .work/archive/runs/{48937507929,48937512985,48944217610}-1 --output evidence/exact-cpu.json 2> exact.log || {
               tail -14 exact.log | sed 's/^/::error::/'
               exit 1
@@ -161,6 +164,12 @@ jobs:
           elif [ "$SUITE" = interactive ]; then
             python -m benchmarks.interactive --seed "$SEED" 2> engine.log || {
               tail -25 engine.log | sed 's/^/::error::/'
+              exit 1
+            }
+          elif [ "$SUITE" = batches ]; then
+            python -m benchmarks.models
+            python -m benchmarks.batches 2> batch.log || {
+              tail -14 batch.log | sed 's/^/::error::/'
               exit 1
             }
           elif [ "$SUITE" = kernel ]; then

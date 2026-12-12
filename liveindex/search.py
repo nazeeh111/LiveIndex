@@ -163,7 +163,13 @@ def _fold(word):
 
 
 def _term_span(body, query):
-    tokens = {_fold(t) for t in re.findall(r"[^\W_]+", query)}
+    # Prefer the complete phrase when it aligns with the FTS token edges.
+    # In particular, keep both halves of a snake_case symbol together.
+    match = re.search(r"(?<![^\W_])" + re.escape(query) + r"(?![^\W_])", body, re.IGNORECASE)
+    if match:
+        return match.span()
+    terms = list(dict.fromkeys(re.findall(r"[^\W_]+", query)))[:32]
+    tokens = {_fold(t) for t in terms}
     for match in re.finditer(r"[^\W_]+", body):
         if _fold(match.group()) in tokens:
             return match.span()

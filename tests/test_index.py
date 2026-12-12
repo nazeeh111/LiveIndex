@@ -387,6 +387,10 @@ def test_spanning_identifier_and_lexical_token_anchor(tmp_path):
     db.put("body", "catalog\ncat")
     (term,) = db.search("cat", mode="lexical").hits
     assert (term.line, term.column) == (2, 1)
+    db.put("compound", "shared_identifier\nshared_marker")
+    term = next(h for h in db.search("shared_marker", mode="lexical").hits if h.key == "compound")
+    assert (term.line, term.column) == (2, 1)
+    assert term.text[term.start : term.end] == "shared_marker"
     long_name = "sensor" + "r" * 2350 + "_reading"
     db.put("long", "." * 1048 + long_name + " = 9")
     (match,) = db.search(long_name, mode="identifier").hits
