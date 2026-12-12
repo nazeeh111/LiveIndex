@@ -1,0 +1,46 @@
+{
+  "sha": "ad92ee1fd8c139c6f741a78524866285eb1a3cb4",
+  "pages": [
+    {
+      "width": 1440,
+      "height": 900,
+      "verified": [
+        "scan",
+        "code",
+        "note",
+        "delete",
+        "offline"
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "verified": [
+        "scan",
+        "code",
+        "note",
+        "delete",
+        "offline"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "verified": [
+        "scan",
+        "code",
+        "note",
+        "delete",
+        "offline"
+      ]
+    }
+  ],
+  "external_writer": [
+    "gap appeared",
+    "gap cleared",
+    "exact note key",
+    "CRLF round trip",
+    "delete isolated"
+  ],
+  "chromium": "158.0.8127.88"
+}

@@ -1,0 +1,81 @@
+{
+  "commit": "ad92ee1fd8c139c6f741a78524866285eb1a3cb4",
+  "openapi": "3.1.1",
+  "events": [
+    {
+      "operation": "status",
+      "status": 401,
+      "mime": "application/json"
+    },
+    {
+      "operation": "status",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "sources",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "search",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "source",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "page",
+      "status": 200,
+      "mime": "image/png"
+    },
+    {
+      "operation": "original",
+      "status": 200,
+      "mime": "application/octet-stream"
+    },
+    {
+      "operation": "change",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "change",
+      "status": 409,
+      "mime": "application/json"
+    },
+    {
+      "operation": "source",
+      "status": 409,
+      "mime": "application/json"
+    },
+    {
+      "operation": "change",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "search",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "sync",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "maintain",
+      "status": 200,
+      "mime": "application/json"
+    },
+    {
+      "operation": "maintain",
+      "status": 200,
+      "mime": "application/json"
+    }
+  ]
+}
