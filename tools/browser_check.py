@@ -79,6 +79,7 @@ def check(url):
             page.locator("dialog textarea").fill("<b>unique_query</b>")
             page.get_by_role("button", name="Save note").click()
             page.wait_for_function("document.querySelector('#sourceName').textContent==='shelf'")
+            page.locator(".line.focus").filter(has_text="unique_query").wait_for()
             assert (
                 page.locator(".line.focus").get_by_text("<b>unique_query</b>", exact=True).count()
                 == 1

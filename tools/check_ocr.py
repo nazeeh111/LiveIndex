@@ -13,7 +13,8 @@ with TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     index = Index(Path(tmp) / "doc.db")
     result = sync(index, ROOT)
     assert not result["gaps"], result
-    hit = index.search("Clock drift", mode="literal").hits[0]
+    hits = index.search("Clock drift", mode="literal").hits
+    hit = next(h for h in hits if h.kind == "pdf")
     assert hit.page == 2 and hit.box, hit
     assert index.check(deep=True) == 1
     info = {
