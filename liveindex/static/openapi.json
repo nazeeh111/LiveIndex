@@ -1,0 +1,1157 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "LiveIndex local API",
+    "version": "0.1.0",
+    "description": "Set the port and the session key from the loopback URL printed by the CLI. The key follows the hash sign. Send it only as a bearer token. JSON requests are limited to 1 MiB.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:{port}",
+      "variables": {
+        "port": {
+          "default": "8765",
+          "description": "The active CLI port. Run liveindex serve --port 8765 to use this value."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "Session": []
+    }
+  ],
+  "paths": {
+    "/api/status": {
+      "get": {
+        "operationId": "status",
+        "summary": "Read counts, gaps, cache usage and session capabilities",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "post": {
+        "operationId": "search",
+        "summary": "Rank passages from a single committed revision",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Search"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources": {
+      "get": {
+        "operationId": "sources",
+        "summary": "List sources in key order",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sources"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Pagination start"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "description": "Pin pagination to the first page's revision"
+          }
+        ]
+      }
+    },
+    "/api/source": {
+      "get": {
+        "operationId": "source",
+        "summary": "Open the verified source anchor",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chunk",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Locator returned by search or source listing"
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "description": "Revision that returned this locator"
+          }
+        ]
+      }
+    },
+    "/api/page": {
+      "get": {
+        "operationId": "page",
+        "summary": "Render the verified page as PNG",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chunk",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Locator returned by search or source listing"
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "description": "Revision that returned this locator"
+          }
+        ]
+      }
+    },
+    "/api/original": {
+      "get": {
+        "operationId": "original",
+        "summary": "Download verified file bytes",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "name": "chunk",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Locator returned by search or source listing"
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Revision"
+            },
+            "description": "Revision that returned this locator"
+          }
+        ]
+      }
+    },
+    "/api/changes": {
+      "post": {
+        "operationId": "change",
+        "summary": "Apply an optimistic note transaction",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Requires write mode. A conflicting revision returns 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Changes"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync": {
+      "post": {
+        "operationId": "sync",
+        "summary": "Reconcile the configured file collection",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reconciliation"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Requires write mode and a collection selected when starting the server.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "example": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance": {
+      "post": {
+        "operationId": "maintain",
+        "summary": "Rebuild or compact the database",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Changed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Checkpoint"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Requires write mode. Concurrent maintenance can return a conflict. A busy checkpoint can retain old frames.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Maintenance"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "Session": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "A committed corpus revision. Pass it back with a chunk locator."
+      },
+      "Key": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024,
+        "pattern": "^(?!/)[^\\u0000]+$",
+        "description": "Exact logical note key, including any spaces. File keys cannot be modified here."
+      },
+      "Box": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "minItems": 4,
+        "maxItems": 4,
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.00001
+        },
+        "description": "Normalized left, top, width and height from the upper-left corner."
+      },
+      "Gap": {
+        "type": "object",
+        "required": [
+          "key",
+          "issue"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Search": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "pattern": "\\S",
+            "description": "Nonblank input without NUL characters."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "hybrid",
+              "identifier",
+              "literal",
+              "lexical",
+              "semantic",
+              "exact",
+              "visual"
+            ],
+            "default": "hybrid",
+            "description": "Visual needs a CLIP-enabled database."
+          },
+          "k": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10
+          },
+          "refine": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Omit for selective refinement. Zero disables it."
+          }
+        }
+      },
+      "Hit": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "source_revision",
+          "digest",
+          "chunk",
+          "line",
+          "column",
+          "page",
+          "box",
+          "text",
+          "score",
+          "root",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "chunk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Opaque signed passage or region locator within this revision."
+          },
+          "line": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "column": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "text": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "root": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "end": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "description": "One-based location and a half-open span in Unicode characters of text."
+      },
+      "Results": {
+        "type": "object",
+        "required": [
+          "revision",
+          "gaps",
+          "hits",
+          "elapsed_ms"
+        ],
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "gaps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            }
+          },
+          "elapsed_ms": {
+            "type": "number"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "source_revision",
+          "digest",
+          "bytes",
+          "issue",
+          "chunk",
+          "root"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "issue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chunk": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "root": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Sources": {
+        "type": "object",
+        "required": [
+          "revision",
+          "items",
+          "next"
+        ],
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "maxItems": 200
+          },
+          "next": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "source_revision",
+          "digest",
+          "chunk",
+          "line",
+          "column",
+          "page",
+          "box",
+          "text",
+          "revision",
+          "file"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "chunk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Opaque signed passage or region locator within this revision."
+          },
+          "line": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "column": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "text": {
+            "type": "string"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "file": {
+            "type": "boolean"
+          },
+          "context": {
+            "type": "string"
+          },
+          "context_complete": {
+            "type": "boolean"
+          }
+        },
+        "description": "Anchor for a verified chunk. Use a hit for its matching span. Incomplete logical notes have no editable context."
+      },
+      "Note": {
+        "type": "object",
+        "required": [
+          "key",
+          "text"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/Key"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "Changes": {
+        "type": "object",
+        "required": [
+          "expected_revision"
+        ],
+        "properties": {
+          "expected_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "create_only": {
+            "type": "boolean"
+          },
+          "upserts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            }
+          },
+          "delete": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Key"
+            },
+            "uniqueItems": true
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "upserts"
+            ],
+            "properties": {
+              "upserts": {
+                "minItems": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "delete"
+            ],
+            "properties": {
+              "delete": {
+                "minItems": 1
+              }
+            }
+          }
+        ],
+        "description": "Supply at least one change. Each key may appear only once. Keys must be relative."
+      },
+      "Changed": {
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          }
+        }
+      },
+      "Reconciliation": {
+        "type": "object",
+        "required": [
+          "revision",
+          "processed",
+          "deleted",
+          "skipped",
+          "gaps"
+        ],
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "processed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "deleted": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            }
+          }
+        }
+      },
+      "Maintenance": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "compact",
+              "rebuild"
+            ]
+          }
+        }
+      },
+      "Checkpoint": {
+        "type": "object",
+        "required": [
+          "busy",
+          "wal_frames",
+          "checkpointed"
+        ],
+        "properties": {
+          "busy": {
+            "type": "boolean"
+          },
+          "wal_frames": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "checkpointed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Cache": {
+        "type": "object",
+        "required": [
+          "payload_bytes",
+          "budget_bytes",
+          "hits",
+          "misses",
+          "entries",
+          "evictions",
+          "invalidations",
+          "policy"
+        ],
+        "properties": {
+          "payload_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "budget_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "hits": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "misses": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "evictions": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "invalidations": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "policy": {
+            "type": "string",
+            "enum": [
+              "retain",
+              "lru",
+              "adaptive",
+              "recompute"
+            ]
+          }
+        }
+      },
+      "ScanCache": {
+        "type": "object",
+        "required": [
+          "payload_bytes",
+          "budget_bytes",
+          "hits",
+          "misses",
+          "complete",
+          "reused_bytes"
+        ],
+        "properties": {
+          "payload_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "budget_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "hits": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "misses": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "reused_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "Status": {
+        "type": "object",
+        "required": [
+          "revision",
+          "generation",
+          "sources",
+          "source_bytes",
+          "chunks",
+          "gaps",
+          "storage",
+          "code_bytes",
+          "bits",
+          "sqlite",
+          "reused",
+          "encoder",
+          "cache",
+          "scan_cache",
+          "read_grace_ms",
+          "encoder_batch_size",
+          "encoded",
+          "writable",
+          "demo",
+          "collection",
+          "name"
+        ],
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "generation": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "sources": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "source_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "chunks": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            }
+          },
+          "storage": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          "code_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "bits": {
+            "enum": [
+              4,
+              8
+            ]
+          },
+          "sqlite": {
+            "type": "string"
+          },
+          "reused": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "encoder": {
+            "type": "string"
+          },
+          "cache": {
+            "$ref": "#/components/schemas/Cache"
+          },
+          "scan_cache": {
+            "$ref": "#/components/schemas/ScanCache"
+          },
+          "read_grace_ms": {
+            "type": "number"
+          },
+          "encoder_batch_size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "encoded": {
+            "type": "object",
+            "required": [
+              "query",
+              "rerank",
+              "write",
+              "maintenance"
+            ],
+            "properties": {
+              "query": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "rerank": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "write": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "maintenance": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
+          },
+          "writable": {
+            "type": "boolean"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "collection": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "vision": {
+            "type": "string"
+          },
+          "visual_pages": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "visual_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "400 invalid request, 401 session required, 403 denied, 404 missing source or endpoint, 409 stale revision or source, 503 operational failure.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

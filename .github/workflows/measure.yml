@@ -94,7 +94,7 @@ jobs:
           mkdir -p evidence
           python3 -m venv .venv
           source .venv/bin/activate
-          python -m pip install '.[documents]' pytest playwright==1.56.0
+          python -m pip install '.[documents]' pytest playwright==1.56.0 openapi-spec-validator==0.7.2
           python -m liveindex.ocr .work/ocr
           export LIVEINDEX_OCR_DIR="$PWD/.work/ocr"
           if ! command -v google-chrome; then python -m playwright install chromium; fi
@@ -109,6 +109,10 @@ jobs:
           }
           python tools/check_ocr.py 2> check.log || {
             tail -15 check.log | sed 's/^/::error::/'
+            exit 1
+          }
+          python tools/check_contract.py 2> check.log || {
+            tail -15 check.log | cut -c1-450 | sed -E 's/#[a-zA-Z0-9_-]{32,}/#redacted/g;s/^/::error::/'
             exit 1
           }
           python tools/browser_check.py 2> check.log || {
@@ -153,10 +157,10 @@ jobs:
             }
           elif [ "$SUITE" = exact-model ]; then
             python -m benchmarks.models
-            for id in 48937503341 48945526132; do
+            for id in 48937503341 48945526132 48949828238; do
               test -d ".work/archive/runs/$id-1"
             done
-            python -m benchmarks.verify_exact .work/archive/runs/{48937503341,48945526132}-1 --output evidence/exact-model.json 2> exact.log || {
+            python -m benchmarks.verify_exact .work/archive/runs/{48937503341,48945526132,48949828238}-1 --output evidence/exact-model.json 2> exact.log || {
               tail -14 exact.log | sed 's/^/::error::/'
               exit 1
             }
