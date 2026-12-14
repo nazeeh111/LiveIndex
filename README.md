@@ -17,7 +17,9 @@ python -m pip install .
 liveindex demo
 ```
 
-You can also install the [release wheel](https://github.com/nazeeh111/LiveIndex/releases/download/v0.1.0/liveindex-0.1.0-py3-none-any.whl) in a Python environment with NumPy. Open the loopback URL printed in the terminal. Keep the complete URL private. It contains the session key.
+Use this checkout for the [literal quotation walkthrough](docs/guide.md#locate-a-quotation-across-passages). The [historical v0.1.0 wheel](https://github.com/nazeeh111/LiveIndex/releases/download/v0.1.0/liveindex-0.1.0-py3-none-any.whl) runs the original demo with NumPy and predates the literal search fixes.
+
+Open the loopback URL printed in the terminal. Keep the complete URL private. It contains the session key.
 
 * **Clock drift** opens page 2 of the included fieldbook. Zoom in or move to another passage in that file.
 * Choose **Identifier** and enter `DRIFT_LIMIT` to jump to the definition in [clock.py](liveindex/sample/clock.py).
@@ -38,7 +40,8 @@ The default database is `.liveindex/index.db`. Use `--db PATH` before the comman
 
 | For this job | Start here |
 | --- | --- |
-| Look up a symbol or punctuation exactly | `--mode identifier` or `--mode literal` |
+| Jump to a whole symbol | `--mode identifier` |
+| Find exact punctuation or a long quotation | [`--mode literal` across passages](docs/guide.md#locate-a-quotation-across-passages) |
 | Search natural language with learned embeddings | [Local MiniLM or macOS NaturalLanguage](docs/guide.md#sentence-embeddings) |
 | Read a PDF, scan or photograph | [OCR, page coordinates and optional CLIP](docs/guide.md#documents-and-images) |
 | Move between matches in an editor | [Vim quickfix integration](integrations/vim/README.md) |
