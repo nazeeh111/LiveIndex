@@ -348,7 +348,10 @@ async function show(n, open = false, match = 0) {
 }
 
 async function search() {
-  const query = $('query').value.trim()
+  const entered = $('query').value
+  const trimmed = entered.trim()
+  const mode = $('mode').value
+  const query = mode === 'literal' ? entered : trimmed
   const ticket = ++sequence
   hits = []
   active = -1
@@ -357,7 +360,7 @@ async function search() {
   $('items').replaceChildren()
   $('group').hidden = true
   $('time').textContent = ''
-  if (!query) {
+  if (!trimmed) {
     $('total').textContent = 'Results'
     showStatus($('items'),'Search your collection','Enter a phrase, identifier or concept above')
     showStatus($('viewer'),'Source preview','Select a match to see the original line or page')
@@ -365,7 +368,7 @@ async function search() {
   }
   $('total').textContent = 'Searching…'
   try {
-    const result = await api('search',{query,mode:$('mode').value,k:30})
+    const result = await api('search',{query,mode,k:30})
     if (ticket !== sequence) return
     remember(query)
     $('version').textContent = 'Revision ' + result.revision

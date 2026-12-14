@@ -208,6 +208,25 @@ def check_external_writer(browser):
                 assert not db.search("revised_note", mode="literal").hits
                 assert db.search("other_note", mode="literal").hits[0].key == "alpha"
                 assert db.check(deep=True) == 6
+
+                # The spaces are part of the quotation. A trimmed search would
+                # also return "compact" and open the first operator on each line.
+                db.apply(
+                    [Source.text("compact", "a==b"), Source.text("mixed", "a==b, then a == b")]
+                )
+                query = page.locator("#query")
+                query.fill("")
+                page.locator("#mode").select_option("literal")
+                query.fill(" == ")
+                query.press("Enter")
+                expect(page.locator("#sourceName")).to_have_text("mixed")
+                expect(page.locator("#items .row")).to_have_count(1)
+                expect(page.locator("#location")).to_contain_text("Column 13")
+                assert page.locator(".line.focus mark").text_content() == " == "
+                query.fill("   ")
+                query.press("Enter")
+                expect(page.locator("#items")).to_contain_text("Search your collection")
+                expect(page.locator("#items .row")).to_have_count(0)
                 assert not errors, errors
                 return [
                     "gap appeared",
@@ -215,6 +234,7 @@ def check_external_writer(browser):
                     "exact note key",
                     "CRLF round trip",
                     "delete isolated",
+                    "literal boundary spaces",
                 ]
             finally:
                 page.close()

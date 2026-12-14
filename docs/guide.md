@@ -94,7 +94,14 @@ Use `--refine N` after `search` to rerank the top N packed candidates, at least 
 
 ### Locate a quotation across passages
 
+Install from this checkout with `python -m pip install .` for this example.
+The v0.1.0 download predates these literal search fixes.
+
 Use `--mode literal` for an exact phrase, including punctuation and line breaks.
+In the workbench, choose **Literal** to keep leading and trailing spaces.
+For example, ` == ` matches `a == b` and skips `a==b`. A blank input clears
+the results. Use the CLI or Python for a multiline quotation.
+
 One hit represents the **first match starting in a passage**. A long quotation
 can end several passages later. Overlapping matches in different starting
 passages each get a result. Increasing `k` reveals more matching passages in
