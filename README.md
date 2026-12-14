@@ -38,7 +38,8 @@ The default database is `.liveindex/index.db`. Use `--db PATH` before the comman
 
 | For this job | Start here |
 | --- | --- |
-| Look up a symbol or punctuation exactly | `--mode identifier` or `--mode literal` |
+| Jump to a whole symbol | `--mode identifier` |
+| Find exact punctuation or a long quotation | [`--mode literal` across passages](docs/guide.md#locate-a-quotation-across-passages) |
 | Search natural language with learned embeddings | [Local MiniLM or macOS NaturalLanguage](docs/guide.md#sentence-embeddings) |
 | Read a PDF, scan or photograph | [OCR, page coordinates and optional CLIP](docs/guide.md#documents-and-images) |
 | Move between matches in an editor | [Vim quickfix integration](integrations/vim/README.md) |

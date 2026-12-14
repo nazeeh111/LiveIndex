@@ -6,7 +6,7 @@ import json
 import re
 import time
 import unicodedata
-from collections import defaultdict
+from collections import defaultdict, deque
 
 from .models import Hit, Results
 from .storage import Storage, groups, slots
@@ -177,42 +177,57 @@ def _term_span(body, query):
 
 
 def _literal(db, query, k):
-    # Scan in source order. Keep only the suffix needed to catch a literal split
-    # across adjacent chunks. Never bridge omitted whitespace, pages or boxes.
+    # Only starts in the last len(query) - 1 characters can complete later.
+    # Retain their passage boundaries too. One suffix can span many passages.
     scores, rows = [], {}
+    anchors = deque()
     previous = None
-    tail = ""
-    anchor = None
+    offset, tail = 0, ""
+    overlap = len(query) - 1
     for cid, key, digest, kind, at, line, col, page, box, body, root in db.execute(
         """SELECT id,key,digest,kind,at,line,col,page,box,body,root
         FROM chunks JOIN sources USING(key) ORDER BY key,id"""
     ):
-        current = (key, page, line, col)
-        if current != previous or box:
-            tail = ""
+        if box or (key, page, line, col) != previous:
+            anchors.clear()
+            offset, tail = 0, ""
+
+        base = offset - len(tail)
+        offset += len(body)
+        anchors.append((offset, cid, line, col, body))
         combined = tail + body
         start = combined.find(query)
-        if 0 <= start < len(tail):
-            anchor_id, anchor_line, anchor_col = anchor
-            if anchor_id not in rows:
-                scores.append((anchor_id, 1.0))
-                rows[anchor_id] = (
+        while start >= 0:
+            while anchors[0][0] <= base + start:
+                anchors.popleft()
+            stop, owner, first_line, first_col, passage = anchors[0]
+            if owner not in rows:
+                # Keep character offsets relative to the actual starting chunk.
+                # Include just enough following text to highlight a spanning hit.
+                if owner != cid:
+                    passage += combined[stop - base : start + len(query)]
+                scores.append((owner, 1.0))
+                rows[owner] = (
                     key,
                     digest,
                     kind,
                     at,
-                    anchor_line,
-                    anchor_col,
+                    first_line,
+                    first_col,
                     page,
-                    None,
-                    combined,
+                    box,
+                    passage,
                     root,
                 )
-        if query in body and len(scores) < k:
-            scores.append((cid, 1.0))
-            rows[cid] = (key, digest, kind, at, line, col, page, box, body, root)
-        if len(scores) >= k:
-            break
+                if len(scores) == k:
+                    return scores, rows
+            # One hit per starting passage. Advancing to the end of the match
+            # would miss overlapping occurrences that start in another passage.
+            start = combined.find(query, stop - base)
+
+        tail = combined[-overlap:] if overlap else ""
+        while anchors and anchors[0][0] <= offset - len(tail):
+            anchors.popleft()
         previous = (
             None
             if box
@@ -223,16 +238,6 @@ def _literal(db, query, k):
                 len(body) - body.rfind("\n") if "\n" in body else col + len(body),
             )
         )
-        keep = min(len(combined), len(query) - 1)
-        if keep:
-            base_id, base_line, base_col = anchor if tail and keep > len(body) else (cid, line, col)
-            prefix = (combined if keep > len(body) else body)[:-keep]
-            anchor = (
-                base_id,
-                base_line + prefix.count("\n"),
-                len(prefix) - prefix.rfind("\n") if "\n" in prefix else base_col + len(prefix),
-            )
-            tail = combined[-keep:]
     return scores, rows
 
 

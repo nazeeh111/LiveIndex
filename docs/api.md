@@ -67,6 +67,12 @@ The expected revision is optional in Python. Use it to protect read-modify-write
 | `text`, `start`, `end` | Passage and half-open match span in Unicode code points. Zero length for no literal term or a visual match |
 | `score` | Higher ranks first. Hybrid scores, negative BM25 ranks and embedding similarities are not interchangeable |
 
+For a literal crossing passage boundaries, `chunk` identifies the passage
+containing its first character. `text` begins at that passage and extends
+through the match, so `text[start:end]` always contains the exact quotation.
+Use the query's `revision` to open it, even when the source was last edited earlier.
+[See the repeated quotation example](guide.md#locate-a-quotation-across-passages).
+
 Custom text encoders provide `dimensions`, a persistent `fingerprint`, and `encode(list[str])` returning a finite nonzero matrix with one row per input. Use an immutable, deterministic mapping independent of batch neighbors. The fingerprint must cover model, tokenizer, preprocessing and templates. The index normalizes returned vectors. Never reuse a fingerprint for different behavior.
 
 For the optional visual index use `VisualIndex("album.db", vision=Clip("models/clip"))` from `liveindex.visual` and `liveindex.clip`. Use `sync` to ingest the files, then `search("a coffee cup", mode="visual")`. Ordinary text queries operate on text and OCR in the same revision. Visual lookup scans the separate page embeddings. It uses the entire page as the returned location.

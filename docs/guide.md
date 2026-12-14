@@ -92,6 +92,37 @@ Use global `--cache-mib`, `--scan-cache-mib`, `--policy` and `--read-grace-ms` b
 
 Use `--refine N` after `search` to rerank the top N packed candidates, at least k in semantic mode or the fusion depth in hybrid mode. Zero disables refinement. An unset value uses the automatic policy. See [the storage guide](storage.md).
 
+### Locate a quotation across passages
+
+Use `--mode literal` for an exact phrase, including punctuation and line breaks.
+One hit represents the **first match starting in a passage**. A long quotation
+can end several passages later. Overlapping matches in different starting
+passages each get a result. Increasing `k` reveals more matching passages in
+source order.
+
+This local example repeats the same 1,102-character quotation four times.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from liveindex import Index
+
+with TemporaryDirectory() as folder:
+    db = Index(Path(folder) / "quotes.db")
+    quote = "α" + "b" * 1100 + "ω"
+    db.put("log", "x" * 1500 + ("-" + quote) * 4)
+    result = db.search(quote, mode="literal")
+    print([hit.column for hit in result.hits])  # [1502, 2605, 3708, 4811]
+    assert all(hit.text[hit.start:hit.end] == quote for hit in result.hits)
+```
+
+Use the returned query revision with each chunk locator. After an edit, run
+the query again before reopening a hit. The scanner joins only contiguous
+text in the same source and page. It carries a short suffix and its passage
+boundaries across rows. It cannot join separate OCR boxes, omitted text or
+different pages.
+
 ## Workbench
 
 `liveindex serve` prints a private session URL on an ephemeral loopback port. Use `serve --port 8765` to select one. `--write` permits note changes, compaction and rebuild. To allow the workbench to trigger a scan, add `--collection PATH` to the server command and choose **Index details → Sync files**. Opening the server alone does not scan that directory.
