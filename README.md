@@ -1,6 +1,23 @@
 # <img src="liveindex/static/mark.svg" width="32" alt=""> LiveIndex
 
-Find an identifier, a passage or a scanned page in a changing local collection. Every search returns one committed revision. Click a hit to see the line or page region that produced it. If a file has changed since indexing, the workbench asks you to refresh the index before showing it as current.
+**Search your local files, notes and scanned pages, and see exactly where each hit came from.**
+
+LiveIndex indexes a folder on your own machine. Every search returns one committed revision, so a hit never mixes an old version of one file with a new version of another. Click a hit to open the line or page region that produced it. If a file changed after indexing, the workbench asks you to refresh before it shows that hit as current.
+
+**Try the included sample (Python 3.11+, macOS or Linux).** On Debian and Ubuntu, install `python3-venv` before creating the environment.
+
+```sh
+git clone https://github.com/nazeeh111/LiveIndex.git
+cd LiveIndex
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+liveindex demo
+```
+
+Open the loopback URL it prints. The page searches **Clock drift** and opens page 2 of the scanned fieldbook. Search `DRIFT_LIMIT` in **Identifier** mode to jump to its definition in `clock.py`.
+
+**What the measurements show.** LiveIndex is built for revision-consistent results and exact source locations, not for general speed. In the original 100,000-source replay, compressed FAISS had lower p95 latency and lower recall. Under scheduled edit contention on a 512-paragraph question workload, LiveIndex and a FAISS plus FTS5 control each found 189 of 192 target sources, and LiveIndex had the lower p95; without the edit contenders that p95 result reversed. [All results and limits](docs/evaluation.md).
 
 [Release 0.1.0](https://github.com/nazeeh111/LiveIndex/releases/tag/v0.1.0) · [15-second demo](https://github.com/nazeeh111/LiveIndex/releases/download/v0.1.0/liveindex.webm) · [Python and HTTP](docs/api.md) · [Vim](integrations/vim/README.md) · [Measurements](docs/evaluation.md)
 
@@ -8,7 +25,7 @@ Find an identifier, a passage or a scanned page in a changing local collection. 
 
 ## Try the sample
 
-Use Python 3.11 or newer with SQLite FTS5 on macOS or Linux. The base install needs NumPy. Start in a local checkout.
+Use Python 3.11 or newer with SQLite FTS5 on macOS or Linux. The base install needs NumPy. On Debian or Ubuntu, install `python3-venv` before `python3 -m venv`. Start in a local checkout.
 
 ```sh
 python3 -m venv .venv
